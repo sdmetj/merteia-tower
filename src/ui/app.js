@@ -108,6 +108,7 @@ export function createApp(G, opts) {
     if (!cmd) return;
     if (cmd === 'bag') { go('bag'); return; }
     if (cmd === 'hub') { app.editLayout = false; go('hub'); return; }
+    if (cmd === 'layout') { if (app.screen !== 'hub') go('hub'); app.editLayout = !app.editLayout; refresh(); return; }
     if (cmd === 'settings') { openSettings(app); return; }
     if (cmd.indexOf('facility:') === 0) { openFacility(app, cmd.split(':')[1]); return; }
     if (cmd.indexOf('hero:') === 0) { openHero(app, cmd.split(':')[1]); return; }
@@ -193,7 +194,7 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'beta.9.11 · ' + G.dataVersion,
+    title: '설정', sub: 'beta.9.12 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +

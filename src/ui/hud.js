@@ -8,6 +8,7 @@ const ICONS = {
   summon: '<svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L21 10l-5.4 3.4L17 21l-5-3.6L7 21l1.4-7.6L3 10l6.8-1.8z"/></svg>',
   visions: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>',
   journal: '<svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2z"/><path d="M8 8h7M8 12h7M8 16h4"/></svg>',
+  layout: '<svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>',
   politics: '<svg viewBox="0 0 24 24"><path d="M12 3l8 4v2H4V7z"/><path d="M6 10v7M10 10v7M14 10v7M18 10v7"/><path d="M4 19h16"/></svg>'
 };
 
@@ -32,15 +33,19 @@ export function renderHud(G, app) {
 export function renderDock(G, app) {
   const el = document.getElementById('dock');
   const tabs = [
-    { id: 'hub', name: '성역' }, { id: 'heroes', name: '영웅' }, { id: 'party', name: '편성' }, { id: 'summon', name: '소환' },
-    { id: 'visions', name: '재생석' }, { id: 'journal', name: '일지' }, { id: 'politics', name: '정치' }
+    { id: 'hub', name: '성역' }, { id: 'heroes', name: '영웅' }, { id: 'party', name: '편성' }, { id: 'layout', name: '배치' },
+    { id: 'summon', name: '소환' }, { id: 'visions', name: '재생석' }, { id: 'journal', name: '일지' }, { id: 'politics', name: '정치' }
   ];
   el.innerHTML = tabs.map(function (t) {
-    const on = app.screen === t.id ? ' class="on"' : '';
+    const on = (app.screen === t.id || (t.id === 'layout' && app.editLayout)) ? ' class="on"' : '';
     const badge = t.id === 'visions' && G.stones.length ? '<span class="badge">' + G.stones.length + '</span>' : '';
     return '<button data-tab="' + t.id + '"' + on + '>' + ICONS[t.id] + '<span>' + t.name + '</span>' + badge + '</button>';
   }).join('');
   el.querySelectorAll('[data-tab]').forEach(function (b) {
-    b.addEventListener('click', function () { app.go(b.getAttribute('data-tab')); });
+    b.addEventListener('click', function () {
+      const id = b.getAttribute('data-tab');
+      if (id === 'layout') app.action('layout');
+      else app.go(id);
+    });
   });
 }

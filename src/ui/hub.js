@@ -75,7 +75,7 @@ export function renderHub(app, root) {
   const bottom = document.createElement('div');
   bottom.className = 'hub-bottom';
   bottom.innerHTML =
-    '<button class="pill' + (app.editLayout ? ' on' : '') + '" data-q="edit">' + (app.editLayout ? '배치 완료' : '배치') + '</button>' +
+    (app.editLayout ? '<button class="pill on" data-q="edit">배치 완료</button>' : '') +
     '<button class="pill" data-q="team">' + teamSummary(G) + '</button>' +
     '<button class="pill" data-q="summon">무료 10연 ' + ((G.tickets && G.tickets.ten) || 0) + '</button>';
   layer.appendChild(bottom);
