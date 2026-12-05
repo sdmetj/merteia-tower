@@ -47,8 +47,9 @@ export function advance(G, to, opts) {
         }
       }
     }
-    // 광산 — 4시간마다
-    if (i % OFFLINE.stonePerHours === 0 && G.sanctum.lv >= 2) {
+    const absHour = Math.floor(t / 3600000);
+    // 광산 — 4시간마다 (절대 시각 기준)
+    if (absHour % OFFLINE.stonePerHours === 0 && G.sanctum.lv >= 2) {
       if (G.stones.length < 12) {
         const st = makeStone(G, { kind: 'guide', floor: Math.max(1, G.progress.bestFloor || 1), title: '부재중 채굴 기록', tags: ['채굴'], insightBase: 1, at: t, auto: true });
         G.stones.push(st);
@@ -58,21 +59,21 @@ export function advance(G, to, opts) {
     }
     // 사회 — 시간당 40% (서브마스터가 있으면 30% 감소)
     const chance = (G.sanctum.submaster ? 0.28 : 0.4);
-    if (list.length >= SOCIETY.factionAt && report.events < maxEvents) {
-      const evs = socialEvent(G, t + Math.floor(i * 37) * 60000);
-      if (evs && evs.length && i % 3 === 0) {
+    if (list.length >= SOCIETY.factionAt && report.events < maxEvents && absHour % 3 === 0) {
+      const evs = socialEvent(G, t);
+      if (evs && evs.length && absHour % 6 === 0) {
         report.events++;
         lines.push({ kind: 'social', text: evs[0] });
       } else if (evs && evs.length) {
         report.events++;
       }
     }
-    if (G.sanctum.submaster && i % 6 === 0 && report.events < maxEvents) {
+    if (G.sanctum.submaster && absHour % 6 === 0 && report.events < maxEvents) {
       const ruling = submasterRuling(G, t);
-      if (ruling) { report.events++; if (i % 12 === 0) lines.push({ kind: 'ruling', text: ruling }); }
+      if (ruling) { report.events++; if (absHour % 12 === 0) lines.push({ kind: 'ruling', text: ruling }); }
     }
     // 공포 감쇠
-    if (i % 24 === 0 && G.sanctum.fear > 0 && (!G.sanctum.lastPurge || t - G.sanctum.lastPurge > 3 * 86400000)) {
+    if (absHour % 24 === 0 && G.sanctum.fear > 0 && (!G.sanctum.lastPurge || t - G.sanctum.lastPurge > 3 * 86400000)) {
       G.sanctum.fear = Math.max(0, G.sanctum.fear - 1);
     }
   }

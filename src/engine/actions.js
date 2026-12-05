@@ -136,7 +136,6 @@ function doSummon(G, action, events) {
     let star = rollStar(G, 'sum' + G.stats.summons + '_' + i);
     if (ten && i === n - 1 && star < SUMMON.guaranteeTen) star = SUMMON.guaranteeTen;
     const pool = [];
-    for (let j = 0; j < FLOORS.length * 0 + 1; j++) { /* noop */ }
     for (let j = 0; j < ROSTER_IDS.length; j++) {
       const id = ROSTER_IDS[j];
       const def = HERO_BY_ID[id];
@@ -162,11 +161,18 @@ function doSummon(G, action, events) {
   if (!free) { /* cost already */ }
   // 빈 자리 자동 편성
   const p = G.parties[G.activeParty];
+  let frontN = p.slots.filter(function (s) { return s.row === 'front'; }).length;
+  let backN = p.slots.filter(function (s) { return s.row === 'back'; }).length;
   for (let i = 0; i < heroes.length; i++) {
     if (p.slots.length >= 6) break;
     if (p.slots.some(function (s) { return s.hero === heroes[i].id; })) continue;
     const job = JOBS[heroes[i].job.id];
-    p.slots.push({ hero: heroes[i].id, row: job && job.row === 'back' ? 'back' : 'front' });
+    let row = job && job.row === 'back' ? 'back' : 'front';
+    if (row === 'front' && frontN >= 3) row = 'back';
+    if (row === 'back' && backN >= 3) row = 'front';
+    if ((row === 'front' ? frontN : backN) >= 3) continue;
+    if (row === 'front') frontN++; else backN++;
+    p.slots.push({ hero: heroes[i].id, row: row });
     if (!p.leader) p.leader = heroes[i].id;
   }
   log(G, G.lastSeenAt, '소환진', ten ? '10연차 소환 — ' + heroes.map(function (h) { return h.name; }).join(', ') : heroes.length ? heroes[0].name + '이(가) 문을 넘었다.' : '아무도 오지 않았다.');

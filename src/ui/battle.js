@@ -139,6 +139,8 @@ export function openClash(app, patrolId) {
       '<button class="btn sm" data-csp="1">2×</button>' +
     '</div>';
   root.appendChild(scr);
+  const dock = document.getElementById('dock');
+  if (dock) dock.style.display = 'none';
   const els = {};
   renderSide(scr.querySelector('#cally'), B.allies, els, 'ally');
   renderSide(scr.querySelector('#cenemy'), B.enemies, els, 'enemy');
@@ -215,7 +217,7 @@ function logLine(scr, text) {
 
 function playRounds(app, B, patrolId, scr, els, speed, delay) {
   if (!document.body.contains(scr)) return;
-  if (B.done) { endClash(app, B, patrolId, scr); return; }
+  if (B.done) { setTimeout(function () { endClash(app, B, patrolId, scr); }, 650); return; }
   setTimeout(function () {
     if (!document.body.contains(scr)) return;
     const events = stepClash(B);
@@ -226,15 +228,15 @@ function playRounds(app, B, patrolId, scr, els, speed, delay) {
       if (i >= events.length) {
         renderUnits(els, B);
         renderInit(scr, B);
-        playRounds(app, B, patrolId, scr, els, speed, 350);
+        playRounds(app, B, patrolId, scr, els, speed, 520);
         return;
       }
       const e = events[i++];
       renderEvent(scr, els, B, e);
-      setTimeout(step, Math.max(40, 150 / speed));
+      setTimeout(step, Math.max(50, 240 / speed));
     };
     step();
-  }, delay || 300);
+  }, delay || 650);
 }
 
 function renderEvent(scr, els, B, e) {
@@ -284,6 +286,8 @@ function endClash(app, B, patrolId, scr) {
   const G = app.G;
   const res = resolveClash(B, G.sanctum.regime, G.sanctum.law);
   app.clash = null;
+  const dock = document.getElementById('dock');
+  if (dock) dock.style.display = '';
   const lines = res.win ? '적 부대가 무너졌다.' : '부대가 밀렸다.';
   const body = '<div class="card ' + (res.win ? 'gold' : 'danger') + '"><div style="font-size:15px;font-weight:800;line-height:1.4">' + esc(res.text) + '</div>' +
     '<div class="small muted" style="margin-top:4px">' + esc(lines) + ' · ' + B.round + '라운드</div>' +

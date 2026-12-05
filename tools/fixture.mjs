@@ -1,34 +1,33 @@
-// 테스트 픽스처 — 10시간 정산용 세이브.
-import { createState, addHeroFromRoster } from '../src/engine/state.js';
-import { PRESETS } from '../src/data/delegation.js';
+// 테스트 픽스처 — 가로 v3 세이브.
+import { createGame } from '../src/engine/state.js';
+import { addHero, setParty } from '../src/engine/state.js';
 
 export function makeState(seed, t0) {
-  const G = createState(seed, t0);
+  const G = createGame(seed, t0);
+  G.master.starterChosen = true;
   G.progress.tutorial.done = true;
-  G.progress.flags.tutorialDone = true;
-  G.progress.flags.lobby_built_once = true;
-  const ids = ['h_045', 'h_015', 'h_019', 'h_027', 'h_051'];
-  for (const id of ids) if (!G.heroes[id]) addHeroFromRoster(G, id, t0);
+  G.lastSeenAt = t0;
+  const ids = ['h_003', 'h_005', 'h_007', 'h_012', 'h_016', 'h_019'];
+  for (const id of ids) addHero(G, id, t0);
   for (const id of ids) {
     const h = G.heroes[id];
-    h.level = 14;
+    if (!h) continue;
+    h.level = 12;
     h.starNow = Math.max(h.starNow, 3);
     h.fatigue = 5;
     h.morale = 80;
+    h.trust = 60;
   }
-  G.order = Object.keys(G.heroes);
-  G.progress.parties[0] = ids.slice();
-  G.progress.bestFloor = 10;
-  G.progress.floor = 8;
-  for (let f = 1; f <= 10; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f);
-  G.progress.unlocks = ['summon_circle', 'fairy', 'climb_basic', 'stance_basic', 'expedition', 'battle_log', 'shop_basic', 'memorial', 'autonomy', 'room_name', 'lobby_free', 'facility_core', 'delegation_basic', 'daydungeon', 'ascend', 'party2', 'hostility', 'fusion', 'delegation_daydungeon'];
-  G.lobby.F1 = { tiles: { plaza: { x: 5, y: 3, rot: 0 }, lodging: { x: 0, y: 0, rot: 0 }, training: { x: 0, y: 7, rot: 0 }, mess: { x: 6, y: 8, rot: 0 } }, decor: [] };
-  G.facilities = { lodging: { lv: 2 }, training: { lv: 2 }, mess: { lv: 2 }, forge: { lv: 1 }, memorial: { lv: 1 } };
-  G.delegation.presets.farm_safe = JSON.parse(JSON.stringify(PRESETS.farm_safe));
-  G.delegation.activePreset = 'farm_safe';
-  G.delegation.today = { day: Math.floor(t0 / 86400000), battles: 0, potions: 0, deaths: 0, halt: false, tickets: 0 };
-  G.world.simT = t0;
-  G.world.lastTickAt = t0;
-  G.journal = [];
+  setParty(G, 0, [
+    { hero: 'h_001', row: 'front' }, { hero: 'h_003', row: 'front' }, { hero: 'h_045', row: 'front' },
+    { hero: 'h_004', row: 'back' }, { hero: 'h_007', row: 'back' }, { hero: 'h_015', row: 'back' }
+  ]);
+  G.progress.bestFloor = 6;
+  G.progress.floor = 6;
+  for (let f = 1; f <= 6; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f);
+  G.sanctum.lv = 6;
+  G.items.it_promote = 5;
+  G.items.it_hilts = 1;
+  G.wallet.frag = 1200;
   return G;
 }

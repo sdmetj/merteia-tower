@@ -25,7 +25,7 @@ export function renderSummon(app, root) {
       '<div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:8px">' +
       [1, 2, 3, 4, 5].map(function (s) { return '<div class="s" style="text-align:center;font-size:10px;padding:4px">★' + s + '<b style="display:block;color:#D9BC82">' + SUMMON.rate[s] + '%</b></div>'; }).join('') +
       '</div></div>' +
-      '<div class="help" style="margin-top:6px">무료 10연차 1회가 지급되었다. 누르면 결과가 한 줄로 펼쳐진다.</div>' +
+      '<div class="help" style="margin-top:6px">' + (free ? '무료 10연차 1회가 지급되었다. 누르면 결과가 한 줄로 펼쳐진다.' : '파편이 모이면 다시 문을 두드리자. 층 보상과 광산이 유일한 길이다.') + '</div>' +
       (G.stats.summons ? '<div class="tiny muted" style="margin-top:4px">누적 소환 ' + G.stats.summons + '회</div>' : '') +
       '</div></div>';
   root.appendChild(scr);

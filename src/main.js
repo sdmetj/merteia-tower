@@ -92,7 +92,7 @@ function showStarter(app) {
     '</div>' +
     '<div class="help" style="margin-top:10px;text-align:center">★1 테레헨과 ★1 돌쇠·영자가 함께 왔다. 테레헨은 평범해 보인다.</div>';
   openSheet({
-    title: '첫 영웅', sub: '선택은 한 번뿐이다', body: body, cls: 'starter',
+    title: '첫 영웅', sub: '선택은 한 번뿐이다', body: body, cls: 'starter', locked: true,
     onMount: function (ov) {
       ov.querySelectorAll('[data-pick]').forEach(function (b) {
         b.onclick = function () {
@@ -113,10 +113,10 @@ function pick(id, name, title, desc) {
 function showIntro(app) {
   const G = app.G;
   const body = '<div class="help" style="line-height:1.7">' +
-    '1. <b>탑의 문</b>을 눌러 1층에 출격한다. 층은 맵이고, 부대는 스스로 걷는다.<br>' +
-    '2. 적과 조우하면 <b>2×3 교전</b>으로 붙는다. 영웅이 스스로 판단하고, 마스터는 간섭력으로만 개입한다.<br>' +
-    '3. <b>가방(👜)</b>에서 아이템을 꺼내 영웅에게 직접 건넨다. 재생석을 보여주면 그 층의 기억을 익힌다.<br>' +
-    '4. 테레헨에게 <b>빛바랜 흑철 검집</b>을 건네 보라. 다른 영웅에게는 평범한 잡템이다.</div>' +
+    '<div>1. <b>탑의 문</b>을 눌러 1층에 출격한다. 층은 맵이고, 부대는 스스로 걷는다.</div>' +
+    '<div>2. 적과 조우하면 <b>2×3 교전</b>으로 붙는다. 영웅이 스스로 판단하고, 마스터는 간섭력으로만 개입한다.</div>' +
+    '<div>3. <b>가방(👜)</b>에서 아이템을 꺼내 영웅에게 직접 건넨다. 재생석을 보여주면 그 층의 기억을 익힌다.</div>' +
+    '<div>4. 테레헨에게 <b>빛바랜 흑철 검집</b>을 건네 보라. 다른 영웅에게는 평범한 잡템이다.</div></div>' +
     '<div class="card gold" style="margin-top:8px"><b>오늘의 목표</b><div class="small muted">1층을 클리어하고 성역 Lv를 올린다. 소환 재화는 희소하다 — 한 번이 사건이다.</div></div>';
   openSheet({
     title: '성역에 도착했다', sub: '가로 16:9 · 마스터의 손은 세 곳에만 닿는다',

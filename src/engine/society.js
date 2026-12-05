@@ -90,7 +90,7 @@ export function socialEvent(G, now) {
     a.trust = Math.max(0, a.trust - 3); b.trust = Math.max(0, b.trust - 3);
     a.morale = Math.max(0, a.morale - 4); b.morale = Math.max(0, b.morale - 4);
     events.push('말다툼 — ' + a.name + '과 ' + b.name + '이(가) 부딪혔다. ' + toneLine(a, 'conflict'));
-  } else if (roll < (loose ? 0.78 : 0.70)) {
+  } else if (roll < (loose ? 0.72 : 0.66)) {
     // 사적 결투 (예고된 확률)
     G.stats.duels++;
     const death = rng(G.seed, 'duel' + now)() < SOCIETY.duelDeath * (loose ? 1.6 : 1) * (strict ? 0.5 : 1);
@@ -107,7 +107,7 @@ export function socialEvent(G, now) {
       loser.condition.injuryUntil = now + 2 * 86400000;
       loser.fatigue = Math.min(100, loser.fatigue + 15);
     }
-  } else if (roll < (loose ? 0.9 : 0.84)) {
+  } else if (roll < (loose ? 0.78 : 0.72)) {
     // 텃세·린치
     const fs = G.sanctum.factions || [];
     let victim = a;

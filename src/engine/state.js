@@ -96,13 +96,18 @@ export function addHero(G, rosterId, now) {
 export function setParty(G, pi, slots) {
   const p = G.parties[pi] || G.parties[0];
   const seen = {};
+  const rows = { front: 0, back: 0 };
   p.slots = [];
   for (let i = 0; i < slots.length; i++) {
     const s = slots[i];
     if (!G.heroes[s.hero] || seen[s.hero]) continue;
     if (p.slots.length >= 6) break;
+    let row = s.row === 'back' ? 'back' : 'front';
+    if (rows[row] >= 3) row = row === 'front' ? 'back' : 'front';
+    if (rows[row] >= 3) continue;
+    rows[row]++;
     seen[s.hero] = 1;
-    p.slots.push({ hero: s.hero, row: s.row === 'back' ? 'back' : 'front' });
+    p.slots.push({ hero: s.hero, row: row });
   }
   return p;
 }

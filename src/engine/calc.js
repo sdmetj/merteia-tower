@@ -101,8 +101,10 @@ export function bossBonus(floor) {
 // 적 부대 스탯 — 층 예산을 부대 수로 나누고, 템플릿 HP 비중으로 분배한다.
 export function enemyStats(floor, def, squadSize, hpShare, isBoss) {
   const k = floor - 1;
-  const atk = Math.round((6.5 + floor * 3.1) * (def.atk || 1) * (1 + 0.012 * k));
-  const hp = Math.max(30, Math.round(hpShare));
+  const HP_MUL = 2.0;
+  const ATK_MUL = 1.3;
+  const atk = Math.round((6.5 + floor * 3.1) * (def.atk || 1) * (1 + 0.012 * k) * ATK_MUL);
+  const hp = Math.max(30, Math.round(hpShare * HP_MUL));
   const boss = isBoss ? bossBonus(floor) : { hp: 1, atk: 1 };
   return {
     name: def.name, art: def.art, role: def.role, range: def.range, row: def.row,

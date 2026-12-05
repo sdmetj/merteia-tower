@@ -103,7 +103,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
   min-width: 44px; min-height: 44px; padding: 0; color: var(--text);
 }
 .bld .lb {
-  margin-top: 1px; font-size: 9.5px; color: var(--gold-hi); white-space: nowrap;
+  margin-top: 1px; font-size: 9px; color: var(--gold-hi); white-space: nowrap;
   padding: 1px 5px; border-radius: 999px; background: rgba(5,8,13,0.75);
   border: 1px solid rgba(217,188,130,0.24); text-shadow: 0 1px 2px #000;
 }
@@ -111,6 +111,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 .hub-top { position: absolute; left: calc(var(--safe-l) + 10px); top: 8px; display: flex; gap: 5px; }
 .hub-bottom { position: absolute; right: calc(var(--safe-r) + 10px); bottom: 8px; display: flex; gap: 5px; align-items: flex-end; }
 .quest-card {
+  flex: 0 0 auto;
   background: rgba(9,13,21,0.82); border: 1px solid var(--gold-line); border-radius: 10px;
   padding: 5px 9px; font-size: 10px; max-width: 240px; backdrop-filter: blur(6px);
 }
@@ -196,15 +197,15 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 .sheet .foot { flex: 0 0 auto; padding: 7px 12px calc(7px + var(--safe-b)); border-top: 1px solid rgba(217,188,130,0.14); display: flex; gap: 6px; }
 
 /* 소환 결과 */
-#summonResult { position: fixed; inset: 0; z-index: 80; display: none; background: rgba(3,5,9,0.97); }
+#summonResult { position: fixed; inset: 0; z-index: 80; display: none; background: #05070C; }
 #summonResult.on { display: flex; flex-direction: column; }
 #summonResult .sr-head { flex: 0 0 44px; display: flex; align-items: center; gap: 8px; padding: 0 52px 0 calc(var(--safe-l) + 14px); border-bottom: 1px solid rgba(217,188,130,0.18); }
 #summonResult .sr-head .sum { margin-left: auto; font-size: 10px; color: var(--gold-hi); }
 #summonResult .sr-close { position: absolute; top: 5px; right: calc(var(--safe-r) + 8px); width: 38px; height: 34px; z-index: 90; border-radius: 9px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); font-size: 16px; }
-#summonResult .sr-body { flex: 1 1 auto; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; gap: 6px; padding: 8px calc(var(--safe-r) + 10px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 10px); scroll-snap-type: x mandatory; }
+#summonResult .sr-body { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; overflow-x: auto; overflow-y: hidden; gap: 4px; padding: 8px calc(var(--safe-r) + 10px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 10px); scroll-snap-type: x mandatory; }
 #summonResult .sr-body::-webkit-scrollbar { height: 0; }
 .rcard {
-  flex: 0 0 92px; height: 132px; border-radius: 10px; overflow: hidden; position: relative; scroll-snap-align: center;
+  flex: 0 0 76px; height: 116px; border-radius: 10px; overflow: hidden; position: relative; scroll-snap-align: center;
   border: 1px solid rgba(217,188,130,0.25); background: #10151f; animation: pop .28s ease both;
 }
 .rcard .art { position: absolute; inset: 0; background-size: cover; background-position: center 15%; }
