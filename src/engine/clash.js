@@ -261,6 +261,7 @@ function setTimeoutNoop() { /* engine 순수성 유지용 */ }
 
 function tryRetreat(B, u, events, t) {
   if (u.side !== 'ally') return;
+  if (B.law === 'strict') return;
   if (B.regime === 'strict' && B.law !== 'warm') return;
   let p = 0.35 + (u.fear || 0) / 300;
   if (B.regime === 'balanced') p += 0.25;
@@ -454,9 +455,6 @@ export function resolveClash(B, regime, law) {
     } else if (a.retreated) {
       rec.injury = true;
       out.retreated.push(rec);
-      out.injuries.push(rec);
-    } else if (a.hp < a.maxHp * 0.3) {
-      rec.injury = true;
       out.injuries.push(rec);
     }
     out.allies.push(rec);

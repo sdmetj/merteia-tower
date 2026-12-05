@@ -40,6 +40,7 @@ export function renderVisions(app, root) {
   if (del) del.onclick = function () {
     const s = sel;
     if (!s) return;
+    if (!confirm('이 재생석을 폐기할까? 되돌릴 수 없다.')) return;
     G.stones = G.stones.filter(function (x) { return x.id !== s.id; });
     G.journal.unshift({ at: G.lastSeenAt, where: '기록의 방', text: '「' + s.title + '」을(를) 폐기했다. 한 줄만 남는다.' });
     app.visionSel = null;

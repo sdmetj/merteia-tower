@@ -81,6 +81,7 @@ export function renderMap(app, root) {
   app.timer = setInterval(function () {
     if (app.screen !== 'map' || !document.body.contains(canvas)) { clearInterval(app.timer); app.timer = null; return; }
     if (map.done) { clearInterval(app.timer); app.timer = null; return; }
+    if (document.getElementById('overlay').classList.contains('on')) return;
     if (map.pending) return;
     app.act({ type: 'MAP_TICK', dt: 0.5 * (G.settings.speed || 1) });
     const tm = document.getElementById('mtimer');

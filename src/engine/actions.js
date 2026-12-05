@@ -294,6 +294,13 @@ function doAppraise(G, action, events) {
   const h = G.heroes[action.hero];
   if (!h) return { events: [ev('toast', { text: '영웅이 없다.' })] };
   if (h.talentKnown) return { events: [ev('toast', { text: '이미 감정했다.' })] };
+  if (h.id === TEREHEN.id && !h.secretAwakened) {
+    if (G.wallet.gold < 200) return { events: [ev('toast', { text: '금이 부족하다. (200 필요)' })] };
+    G.wallet.gold -= 200;
+    log(G, G.lastSeenAt, '훈련소', h.name + '의 감정 — 측정기의 바늘이 규격을 벗어났다.');
+    events.push(ev('appraise:done', { heroId: h.id, grade: '?', name: h.name, text: '감정기의 바늘이 규격을 벗어나 멈췄다. 재능은 측정 불가 — 이 아이는 아직 아무것도 아니다.', latent: null }));
+    return { events: events };
+  }
   const t = TALENT[h.talent] || TALENT.B;
   const cost = h.talent === 'S' || h.talent === 'EX' ? 800 : 200;
   if (G.wallet.gold < cost) return { events: [ev('toast', { text: '금이 부족하다. (' + cost + ' 필요)' })] };
