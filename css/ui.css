@@ -241,17 +241,17 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 /* 전투 */
 .clash { position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(120% 80% at 50% 20%, #1A1F2B, #05070C 70%); }
 .clash .top { flex: 0 0 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 10px; color: var(--text2); border-bottom: 1px solid rgba(217,188,130,0.12); }
-.clash .field { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 10px 8px; background: radial-gradient(50% 45% at 50% 16%, rgba(228,87,76,0.13), transparent 65%), radial-gradient(55% 45% at 50% 84%, rgba(127,214,196,0.13), transparent 65%), linear-gradient(180deg, #0A0E15, #131A26 52%, #0A0E15); }
+.clash .field { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 6px 10px 8px; background: radial-gradient(50% 45% at 50% 16%, rgba(228,87,76,0.13), transparent 65%), radial-gradient(55% 45% at 50% 84%, rgba(127,214,196,0.13), transparent 65%), linear-gradient(180deg, #0A0E15, #131A26 52%, #0A0E15); }
 .clash .side { display: flex; flex-direction: column; gap: 2px; position: relative; }
 .clash .side.enemy::before { content: '적 부대'; position: absolute; left: 0; top: -1px; font-size: 8px; letter-spacing: .2em; color: rgba(228,87,76,0.7); }
 .clash .side.ally::before { content: '내 부대'; position: absolute; left: 0; bottom: -1px; font-size: 8px; letter-spacing: .2em; color: rgba(127,214,196,0.7); }
 .clash .field::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(217,188,130,0.25), transparent); }
 .clash .side.ally { justify-content: flex-end; }
-.clash .line { display: flex; justify-content: center; gap: 8px; min-height: 57px; align-items: flex-end; }
+.clash .line { display: flex; justify-content: center; gap: 8px; min-height: 63px; align-items: flex-end; }
 .clash .side.ally .line { align-items: flex-start; }
 .clash .vsline { text-align: center; font-size: 9px; color: var(--gold); letter-spacing: 0.3em; opacity: .7; }
 .unit {
-  width: 56px; height: 56px; border-radius: 8px; position: relative; overflow: hidden;
+  width: 62px; height: 62px; border-radius: 8px; position: relative; overflow: hidden;
   border: 1px solid rgba(217,188,130,0.22); background: #10151F;
   transition: transform .18s;
 }
