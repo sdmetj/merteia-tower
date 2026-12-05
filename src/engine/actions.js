@@ -44,7 +44,7 @@ function combatParty(G, index) {
 
 // 같은 별의 미보유 풀에서 진짜 무작위로 뽑는다(시드 결정론 유지).
 function pickHeroForStar(G, star) {
-  const pool = ROSTER.filter(function (r) { return r.star === star && !G.heroes[r.id]; });
+  const pool = ROSTER.filter(function (r) { return r.star === star && !G.heroes[r.id] && !G.dead[r.id]; });
   if (pool.length === 0) return null;
   const idx = Math.floor(roll(G.seed, G.stats.summons, 17, star) * pool.length) % pool.length;
   return pool[idx];
