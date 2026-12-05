@@ -191,7 +191,8 @@ h3 { font-size: 11px; margin: 0 0 6px; color: var(--gold); font-weight: 700; let
   background: rgba(10,14,22,0.78); border: 1px solid var(--gold-line); border-radius: 14px;
   padding: 8px 10px; backdrop-filter: blur(14px);
 }
-.build-top .t { font-size: 12px; font-weight: 700; color: var(--gold-hi); letter-spacing: .04em; }
+.build-top .t { font-size: 12px; font-weight: 700; color: var(--gold-hi); letter-spacing: .04em; white-space: nowrap; }
+.build-top.hint { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 92%; }
 .build-drawer {
   position: absolute; left: 8px; right: 8px; bottom: calc(var(--safe-bottom) + 78px); z-index: 36;
   max-height: 42vh; overflow-y: auto;

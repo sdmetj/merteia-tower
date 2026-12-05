@@ -231,7 +231,7 @@ export function updateLobbyChrome(root, app) {
   } else {
     const t = G.progress.tutorial;
     if (t.step === 'summon' && !t.done) {
-      h += '<div class="build-top" style="border-color:rgba(217,188,130,.5)"><div class="t">✦ 소환진</div><div class="grow small muted">아래 빛나는 마법진을 누르세요</div></div>';
+      h += '<div class="build-top hint" style="border-color:rgba(217,188,130,.5)"><div class="t">✦ 소환진</div><div class="grow small muted">빛나는 마법진을 누르세요</div></div>';
     } else {
       h += '<div class="stage-tip">건물을 누르면 기능이 열립니다 · 규율 ' + (REGIMES[G.master.regime] || REGIMES.balanced).short + '</div>';
     }

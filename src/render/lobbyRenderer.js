@@ -52,10 +52,10 @@ function pill(ctx, x, y, text, opts) {
   const h = 17;
   const px = x - w / 2;
   const py = y - h;
-  ctx.fillStyle = 'rgba(5,8,13,0.78)';
+  ctx.fillStyle = opts.plaque ? 'rgba(6,9,14,0.88)' : 'rgba(5,8,13,0.78)';
   rr(ctx, px, py, w, h, 8);
   ctx.fill();
-  ctx.strokeStyle = opts.hot ? 'rgba(217,188,130,0.55)' : 'rgba(217,188,130,0.22)';
+  ctx.strokeStyle = opts.hot ? 'rgba(217,188,130,0.62)' : opts.plaque ? 'rgba(217,188,130,0.30)' : 'rgba(217,188,130,0.22)';
   ctx.lineWidth = 1;
   ctx.stroke();
   if (opts.dot) {
@@ -329,19 +329,7 @@ function drawBuilding(ctx, G, f, layout) {
   }
 
   // 레벨 표시
-  if (def.lvMax > 1) {
-    ctx.fillStyle = 'rgba(5,8,13,0.82)';
-    rr(ctx, r.x + 5, r.y + r.h - 19, 24, 13, 6);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(217,188,130,0.35)';
-    ctx.stroke();
-    ctx.fillStyle = '#D9BC82';
-    ctx.font = '700 8px ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('L' + lv, r.x + 9, r.y + r.h - 9.5);
-  }
-
-  pendingLabels.push({ x: r.x + r.w / 2, y: r.y - 2, stem: r.y + 10, name: def.name, dot: '#D9BC82' });
+  pendingLabels.push({ x: r.x + r.w / 2, y: r.y + r.h - 6, plaque: true, name: def.name + (def.lvMax > 1 ? ' · ' + lv : ''), dot: '#D9BC82' });
 }
 
 function drawGate(ctx, G, f, layout, r) {
@@ -389,7 +377,7 @@ function drawGate(ctx, G, f, layout, r) {
   ctx.textAlign = 'center';
   ctx.fillText('I  ·  II  ·  III', cx, base - h * 0.08);
 
-  pendingLabels.push({ x: cx, y: Math.max(layout.y0 + 16, r.y - 6), stem: r.y, name: '탑의 문', dot: '#E47A6E', hot: true });
+  pendingLabels.push({ x: cx, y: r.y + r.h - 6, plaque: true, name: '탑의 문', dot: '#E47A6E', hot: true });
 }
 
 function drawSummonBase(ctx, f, layout, r) {
@@ -418,7 +406,7 @@ function drawSummonBase(ctx, f, layout, r) {
   ctx.fillStyle = 'rgba(217,188,130,0.10)';
   ctx.beginPath(); ctx.arc(0, 0, rad * 0.92, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  pendingLabels.push({ x: cx, y: Math.max(layout.y0 + 16, r.y - 6), stem: r.y, name: '소환진', dot: '#7FD6C4', hot: true });
+  pendingLabels.push({ x: cx, y: r.y + r.h - 6, plaque: true, name: '소환진', dot: '#7FD6C4', hot: true });
 }
 
 const PROPS = [
@@ -560,13 +548,7 @@ function drawStatic(ctx, G, layout) {
   // 라벨은 건물 위에 따로 그려 지붕에 가리지 않게 한다.
   for (let i = 0; i < pendingLabels.length; i++) {
     const l = pendingLabels[i];
-    ctx.strokeStyle = 'rgba(217,188,130,0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(l.x, l.y);
-    ctx.lineTo(l.x, Math.min(l.y + 14, l.stem));
-    ctx.stroke();
-    pill(ctx, l.x, l.y, l.name, { dot: l.dot, hot: l.hot });
+    pill(ctx, l.x, l.y, l.name, { dot: l.dot, hot: l.hot, plaque: true });
   }
   // 비네트
   const vg = ctx.createRadialGradient(layout.w / 2, layout.h * 0.52, layout.h * 0.18, layout.w / 2, layout.h * 0.52, layout.h * 0.72);
