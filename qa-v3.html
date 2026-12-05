@@ -15,7 +15,8 @@
 <div class="phone"><iframe id="f" title="qa"></iframe></div>
 <script>
   var q = new URLSearchParams(location.search);
-  document.getElementById('f').src = './index.html' + (q.get('fresh') ? '?reset=1' : '') + (q.get('dev') ? '&dev=1' : '');
+  var cb = '?cb=' + Date.now();
+  document.getElementById('f').src = './index.html' + cb + (q.get('fresh') ? '&reset=1' : '') + (q.get('dev') ? '&dev=1' : '');
 </script>
 </body>
 </html>
