@@ -109,32 +109,70 @@ function drawFacility(ctx, f, opts) {
   const p = lobbyTileToPx(f.x, f.y);
   const w = fp.w * LOBBY_TILE;
   const h = fp.h * LOBBY_TILE;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(p.x + 3, p.y + 6, w - 4, h - 6);
   const def = FACILITIES[f.id];
+
+  if (f.id === 'plaza') {
+    ctx.fillStyle = 'rgba(30,43,62,0.95)';
+    ctx.fillRect(p.x + 1, p.y + 1, w - 2, h - 2);
+    ctx.strokeStyle = 'rgba(76,111,255,0.35)';
+    ctx.lineWidth = 1;
+    for (let gx = p.x + LOBBY_TILE; gx < p.x + w; gx += LOBBY_TILE) {
+      ctx.beginPath(); ctx.moveTo(gx + 0.5, p.y + 2); ctx.lineTo(gx + 0.5, p.y + h - 2); ctx.stroke();
+    }
+    for (let gy = p.y + LOBBY_TILE; gy < p.y + h; gy += LOBBY_TILE) {
+      ctx.beginPath(); ctx.moveTo(p.x + 2, gy + 0.5); ctx.lineTo(p.x + w - 2, gy + 0.5); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(127,224,196,0.85)';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('광장', p.x + w / 2, p.y + h / 2 + 3);
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(p.x + 3, p.y + 7, w - 5, h - 8);
   const img = buildImage(def ? def.art : 'build/castle');
-  if (!tinted(ctx, img, p.x, p.y - 4, w, h + 4)) {
+  let drawn = false;
+  if (ready(img)) {
+    const iw = img.naturalWidth || 1;
+    const ih = img.naturalHeight || 1;
+    let ww = w;
+    let hh = ww * ih / iw;
+    const maxH = h * 0.92;
+    if (hh > maxH) { hh = maxH; ww = hh * iw / ih; }
+    const x = p.x + (w - ww) / 2;
+    const y = p.y + h - hh;
+    ctx.save();
+    ctx.filter = 'saturate(0.9) brightness(0.98)';
+    ctx.drawImage(img, x, y, ww, hh);
+    ctx.restore();
+    drawn = true;
+  }
+  if (!drawn) {
     ctx.fillStyle = '#1e2a3c';
     ctx.fillRect(p.x + 2, p.y + 2, w - 4, h - 4);
-    ctx.fillStyle = C.text2;
-    ctx.font = '9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(def ? def.name : f.id, p.x + w / 2, p.y + h / 2);
   }
+  // 이름표
+  ctx.fillStyle = 'rgba(8,12,20,0.72)';
+  ctx.fillRect(p.x + 2, p.y + h - 11, w - 4, 9);
+  ctx.fillStyle = '#C9D4E6';
+  ctx.font = '8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(def ? def.name : f.id, p.x + w / 2, p.y + h - 4);
+
   if (opts && opts.selected === f.id) {
     ctx.strokeStyle = C.point;
     ctx.lineWidth = 2;
     ctx.strokeRect(p.x + 1, p.y + 1, w - 2, h - 2);
   }
-  // 레벨 배지
-  const lv = 0;
   if (def && def.lvMax > 1) {
-    ctx.fillStyle = 'rgba(10,15,24,0.8)';
-    ctx.fillRect(p.x + 2, p.y + 2, 18, 12);
+    const lv = (opts && opts.levels && opts.levels[f.id]) ? opts.levels[f.id] : 1;
+    ctx.fillStyle = 'rgba(10,15,24,0.85)';
+    ctx.fillRect(p.x + 2, p.y + 2, 17, 11);
     ctx.fillStyle = C.amber;
-    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.font = 'bold 8px ui-monospace, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('L' + (opts && opts.levels && opts.levels[f.id] ? opts.levels[f.id] : 1), p.x + 4, p.y + 11);
+    ctx.fillText('L' + lv, p.x + 4, p.y + 10);
   }
 }
 

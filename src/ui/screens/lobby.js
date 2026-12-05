@@ -130,7 +130,10 @@ export function renderLobbyScreen(root, app) {
   };
 
   root.onclick = function (e) {
+    const a = e.target.closest('[data-act]');
+    const act = a ? a.getAttribute('data-act') : null;
     const l = e.target.closest('[data-layer]');
+    const b = e.target.closest('[data-build]');
     if (l) {
       const n = parseInt(l.getAttribute('data-layer'), 10);
       if (n !== 1 && !isOpen(G, 'lobby.layer' + n)) { app.toast('그 층은 아직 열리지 않았습니다'); return; }
@@ -138,18 +141,8 @@ export function renderLobbyScreen(root, app) {
       app.refresh();
       return;
     }
-    const b = e.target.closest('[data-build]');
-    if (b) {
-      ui.pick = b.getAttribute('data-build');
-      ui.ghost = null;
-      app.refresh();
-      return;
-    }
-    const a = e.target.closest('[data-act]');
-    if (!a) return;
-    const act = a.getAttribute('data-act');
-    if (act === 'edit') { ui.edit = !ui.edit; app.refresh(); }
-    if (act === 'cancel') { ui.pick = null; ui.ghost = null; app.refresh(); }
+    if (act === 'edit') { ui.edit = !ui.edit; app.refresh(); return; }
+    if (act === 'cancel') { ui.pick = null; ui.ghost = null; app.refresh(); return; }
     if (act === 'rotate') {
       if (ui.ghost) {
         const nr = (ui.ghost.rot + 1) % 4;
@@ -158,10 +151,11 @@ export function renderLobbyScreen(root, app) {
         ui.ghost.ok = chk.ok;
         app.refresh();
       }
+      return;
     }
-    if (act === 'move') { ui.pick = ui.selected; ui.ghost = { id: ui.selected, x: 0, y: 0, rot: 0, ok: true }; app.refresh(); }
-    if (act === 'rot2') { app.act({ type: 'LOBBY_ROTATE', layer: ui.layer, id: ui.selected }); app.refresh(); }
-    if (act === 'up') { app.act({ type: 'FACILITY_BUILD', id: ui.selected }); app.refresh(); }
+    if (act === 'move') { ui.pick = ui.selected; ui.ghost = { id: ui.selected, x: 0, y: 0, rot: 0, ok: true }; app.refresh(); return; }
+    if (act === 'rot2') { app.act({ type: 'LOBBY_ROTATE', layer: ui.layer, id: ui.selected }); app.refresh(); return; }
+    if (act === 'up') { app.act({ type: 'FACILITY_BUILD', id: ui.selected }); app.refresh(); return; }
     if (act === 'name') {
       const sheet = app.open('<h2>성역의 이름</h2><div class="small muted">이 이름은 이후 모든 기록과 엔딩 카드에 남습니다.</div>' +
         '<input id="rn" maxlength="12" placeholder="예: 잿빛 성역" style="width:100%;margin:10px 0;padding:12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--text);font-size:16px">' +
@@ -174,6 +168,12 @@ export function renderLobbyScreen(root, app) {
         app.refresh();
         app.showUnlockQueue();
       };
+      return;
+    }
+    if (b) {
+      ui.pick = b.getAttribute('data-build');
+      ui.ghost = null;
+      app.refresh();
     }
   };
 }

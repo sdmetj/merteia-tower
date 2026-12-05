@@ -125,9 +125,10 @@ function accumulate(G, from, ms, ctx) {
   const h1 = Math.floor((from + ms) / 3600000);
   for (let hh = h0 + 1; hh <= h1; hh++) {
     if (hh % 2 !== 0) continue;
+    const expTxt = trainLv > 0 ? ('훈련 +' + Math.round(TRAIN_EXP_PER_HOUR * trainLv * 2 * (1 + syn.trainingExp)) + ' EXP · ') : '';
     pushJournal(G, ctx, {
       t: hh * 3600000, place: '성역', kind: 'lobby',
-      s: '훈련 +' + Math.round(TRAIN_EXP_PER_HOUR * trainLv * 2 * (1 + syn.trainingExp)) + ' EXP · 채집 골드 +36, 목재 +4'
+      s: expTxt + '채집 골드 +36, 목재 +4'
     });
   }
 }
