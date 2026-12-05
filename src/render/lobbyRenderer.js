@@ -1,7 +1,7 @@
 // 성역 렌더 — 세로 10×16. 정적인 것(하늘·탑·바닥·건물·라벨)은 오프스크린에 1회 캐싱하고,
 // 매 프레임은 캐시 복사 + 살아있는 것(불빛·입자·영웅·말풍선·마법진)만 그린다.
 import { lobbyLayout, tileRect } from './camera.js';
-import { buildImage, heroChibi, ready } from './sprites.js';
+import { buildImage, heroChibi, ready, artGeneration } from './sprites.js';
 import { C } from './palette.js';
 import { footprint, facilitiesOf, layerOf, levelOf, synergies } from '../engine/lobby.js';
 import { FACILITIES } from '../data/facilities.js';
@@ -73,7 +73,7 @@ function pill(ctx, x, y, text, opts) {
 
 function buildCacheKey(G, layout, dpr) {
   const list = facilitiesOf(G, 1);
-  let k = Math.round(layout.w) + 'x' + Math.round(layout.h) + '@' + dpr + '|' + G.seed;
+  let k = Math.round(layout.w) + 'x' + Math.round(layout.h) + '@' + dpr + '|' + G.seed + '|a' + artGeneration();
   for (let i = 0; i < list.length; i++) {
     k += '|' + list[i].id + ',' + list[i].x + ',' + list[i].y + ',' + list[i].rot + ',' + (levelOf(G, list[i].id) || 0);
   }

@@ -3,6 +3,9 @@ import { ART_BASE, ART_EXT, FALLBACK } from '../data/placeholder.js';
 
 const cache = {};
 const missing = {};
+let generation = 0;
+
+export function artGeneration() { return generation; }
 
 export function artPath(kind, key) {
   const base = ART_BASE[kind] || ART_BASE.chars;
@@ -16,8 +19,9 @@ export function getImage(kind, key) {
   if (typeof Image === 'undefined') return null;
   const img = new Image();
   img.decoding = 'async';
+  img.onload = function () { generation++; };
   img.src = artPath(kind, key);
-  img.onerror = function () { missing[k] = true; };
+  img.onerror = function () { missing[k] = true; generation++; };
   cache[k] = img;
   return img;
 }
