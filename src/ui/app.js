@@ -193,7 +193,7 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'beta.9.4 · ' + G.dataVersion,
+    title: '설정', sub: 'beta.9.5 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +

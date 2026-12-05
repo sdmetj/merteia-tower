@@ -128,10 +128,14 @@ export function drawHub(ctx, W, H, G, t) {
     const phase = now * 0.12 + i * 1.9;
     const cx = W * (0.28 + 0.10 * i) + Math.sin(phase) * W * 0.07;
     const cy = H * (0.82 + 0.025 * (i % 3)) + Math.cos(phase * 1.7) * 2;
-    const size = Math.min(42, Math.max(28, H * 0.12));
+    const size = Math.min(62, Math.max(38, H * 0.18));
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath(); ctx.ellipse(cx, cy + 1, size * 0.22, size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 7;
     const ok = drawFit(ctx, chibi(h.art), cx - size / 2, cy - size, size, size, true);
+    ctx.restore();
     if (!ok) {
       ctx.fillStyle = '#2A3346'; ctx.fillRect(cx - size * 0.2, cy - size, size * 0.4, size);
     }

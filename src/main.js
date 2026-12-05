@@ -15,7 +15,12 @@ function boot() {
   const now = nowMs();
   try {
     const q = new URLSearchParams(location.search);
-    if (q.get('reset') === '1') { clear(); history.replaceState(null, '', location.pathname); }
+    if (q.get('reset') === '1') {
+      clear();
+      const u = new URL(location.href);
+      u.searchParams.delete('reset');
+      history.replaceState(null, '', u.pathname + u.search);
+    }
   } catch (e) { /* noop */ }
   let G = load();
   if (!G) {

@@ -1,6 +1,6 @@
 {
   "name": "merteia-tower",
-  "version": "3.0.0-beta.9.4",
+  "version": "3.0.0-beta.9.5",
   "private": true,
   "type": "module",
   "description": "메르테이아: 백층의 탑 — 가로 16:9 Phase 1 코어",
