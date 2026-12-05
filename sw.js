@@ -1,8 +1,8 @@
 /* 《메르테이아: 백층의 탑》 서비스 워커
    네트워크 우선 → 배포 직후 최신 코드가 바로 반영된다.
    오프라인이면 캐시로 실행. 버전 토큰을 올리면 이전 캐시를 버린다. */
-const VERSION = 'merteia-v2.0.0-beta.8.9';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './css/ui.css?v=1.0.0-beta.8.9', './src/main.js'];
+const VERSION = 'merteia-v2.0.0-beta.8.10';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './css/ui.css?v=1.0.0-beta.8.10', './src/main.js'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL).catch(function () {}); }));

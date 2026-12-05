@@ -3,7 +3,7 @@ import { heroChibi, heroPortrait, monImage, ready } from './sprites.js';
 import { C, EL } from './palette.js';
 import { hash32 } from '../engine/prng.js';
 
-const view = { key: '', bg: null, w: 0, h: 0, dpr: 1, pos: {}, lastHp: {}, hitFlash: {}, seen: {} };
+const view = { key: '', bg: null, w: 0, h: 0, dpr: 1, pos: {}, lastHp: {}, hitFlash: {}, seen: {}, wave: 0, waveAt: 0 };
 
 function ensure(S, w, h, dpr) {
   const key = S.seed + ':' + S.floor + ':' + Math.round(w) + 'x' + Math.round(h) + '@' + dpr;
@@ -160,12 +160,16 @@ function unitPos(u, w, h) {
   const s = u.slot || 0;
   const col = [0.22, 0.5, 0.78][Math.min(2, s % 3)];
   const extra = Math.floor(s / 3) * 0.045;
+  const sx = 3 + Math.min(2, s % 3);
+  const dx = ((u.x || sx) - sx) * 0.035;
   if (u.side === 'ally') {
-    const y = (u.row === 'back' ? 0.80 : 0.66) - extra;
-    return { x: w * col, y: h * y, scale: u.row === 'back' ? 0.92 : 1 };
+    const sy = u.row === 'back' ? 5 : 4;
+    const y = (u.row === 'back' ? 0.80 : 0.66) - extra + ((u.y || sy) - sy) * 0.035;
+    return { x: w * (col + dx), y: h * y, scale: u.row === 'back' ? 0.92 : 1 };
   }
-  const y = (u.row === 'back' ? 0.36 : 0.49) + extra;
-  return { x: w * col, y: h * y, scale: u.isBoss ? 1.7 : (u.row === 'back' ? 0.94 : 1) };
+  const sy = u.row === 'back' ? 1 : 2;
+  const y = (u.row === 'back' ? 0.36 : 0.49) + extra + ((u.y || sy) - sy) * 0.035;
+  return { x: w * (col + dx), y: h * y, scale: u.isBoss ? 1.7 : (u.row === 'back' ? 0.94 : 1) };
 }
 
 function bar(ctx, x, y, w, h, ratio, color, bg) {
@@ -209,9 +213,12 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
   // 발밑 링 + 유닛
   for (let i = 0; i < ordered.length; i++) {
     const u = ordered[i];
-    const p = view.pos[u.uid];
-    if (!p) continue;
+    const p0 = view.pos[u.uid];
+    if (!p0) continue;
     if (!u.alive) continue;
+    const lg = lungeFor(u, recent, S);
+    const bob = Math.sin(now / 460 + u.uid * 1.7) * 1.1;
+    const p = { x: p0.x + lg.x, y: p0.y + lg.y + bob };
     const isAlly = u.side === 'ally';
     const sc = (u.isBoss ? 1.7 : u.row === 'back' ? 0.9 : 1);
     const size = (isAlly ? 58 : u.isBoss ? 112 : 50) * (u.isBoss ? 1 : sc);
@@ -352,6 +359,29 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     ctx.fillText('사절', nx, ny + 12);
   }
 
+  // 진형 라벨
+  ctx.font = '600 8px "Pretendard", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(217,188,130,0.34)';
+  ctx.textAlign = 'left';
+  ctx.fillText('적 후열', 6, h * 0.335 + 3);
+  ctx.fillText('적 전열', 6, h * 0.49 + 3);
+  ctx.fillText('아군 전열', 6, h * 0.66 + 3);
+  ctx.fillText('아군 후열', 6, h * 0.80 + 3);
+
+  // 웨이브 배너
+  if (S.waveIndex !== view.wave) { view.wave = S.waveIndex; view.waveAt = now; }
+  if (S.waveIndex > 0 && now - view.waveAt < 1500) {
+    const a = Math.min(1, (1500 - (now - view.waveAt)) / 400);
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(5,8,13,0.7)';
+    ctx.fillRect(w * 0.25, h * 0.27, w * 0.5, 24);
+    ctx.fillStyle = '#D9BC82';
+    ctx.font = '800 12px "Pretendard", system-ui, sans-serif';
+    ctx.fillText('WAVE ' + S.waveIndex, w * 0.5, h * 0.27 + 16);
+    ctx.globalAlpha = 1;
+  }
+
   // 관전 표시
   ctx.textAlign = 'right';
   ctx.font = '600 9px "Pretendard", system-ui, sans-serif';
@@ -360,6 +390,23 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(127,214,196,0.55)';
   ctx.fillText('자율 전투', 10, 16);
+}
+
+function lungeFor(u, recent, S) {
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const it = recent[i];
+    if (it.a.from !== u.uid || (it.a.kind !== 'hit' && it.a.kind !== 'skill')) continue;
+    const to = view.pos[it.a.to];
+    const from = view.pos[u.uid];
+    if (!to || !from) continue;
+    const t = Math.max(0, Math.min(1, it.age / 220));
+    const k = Math.sin(Math.PI * t) * 16;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const d = Math.max(1, Math.hypot(dx, dy));
+    return { x: dx / d * k, y: dy / d * k * 0.6 };
+  }
+  return { x: 0, y: 0 };
 }
 
 function findUnit(S, uid) {
