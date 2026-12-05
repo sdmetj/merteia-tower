@@ -197,6 +197,14 @@ export function updateLobbyChrome(root, app) {
   let h = '';
   if (app.editing) {
     h += '<div class="build-top"><div class="t">배치 모드</div><div class="grow tiny muted">건물을 끌어 옮기고, 빈 땅을 눌러 지으세요</div><button class="btn sm primary" id="bdDone">배치 완료</button></div>';
+    if (ui.pick) {
+      const pd = FACILITIES[ui.pick];
+      const pcost = buildCost(ui.pick, 1);
+      h += '<div class="build-drawer compact"><div class="row between"><div><b style="font-size:13px">' + esc(pd.name) + ' 놓기</b><div class="tiny muted" style="margin-top:2px">빈 땅을 눌러 자리를 잡으세요 · ' + fmt(pcost.gold) + 'G</div></div><button class="btn sm ghost" id="bdCancel">취소</button></div></div>';
+      host.innerHTML = h;
+      bindBuild(root, app);
+      return;
+    }
     h += '<div class="build-drawer">';
     h += '<div class="bd-head"><h3 style="margin:0">건설</h3><span class="tiny muted">' + countFacilities(G) + '/10 · 골드 ' + fmt(G.wallet.gold) + '</span></div>';
     h += '<div class="build-grid">';
@@ -238,7 +246,12 @@ export function updateLobbyChrome(root, app) {
     }
   }
   host.innerHTML = h;
+  bindBuild(root, app);
+}
 
+function bindBuild(root, app) {
+  const host = root.querySelector('#stageChrome');
+  const G = app.G;
   const done = host.querySelector('#bdDone');
   if (done) done.onclick = function () { app.toggleEdit(false); };
   const cancel = host.querySelector('#bdCancel');
