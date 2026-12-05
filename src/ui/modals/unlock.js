@@ -21,6 +21,7 @@ export function showUnlockQueue(app) {
   });
   if (queue.length === 0) return;
   let idx = 0;
+  let pending = null;
 
   function next() {
     if (idx >= queue.length) { app.refresh(); return; }
@@ -44,12 +45,17 @@ export function showUnlockQueue(app) {
       app.act({ type: 'UNLOCK_SEEN', id: id });
       idx++;
       app.close();
-      if (go && tryIt) {
-        if (tryIt.tab) app.go(tryIt.tab);
-        if (tryIt.call === 'delegation') app.openDelegation();
-      }
+      if (go && tryIt) pending = tryIt;
       if (idx < queue.length) setTimeout(next, 160);
-      else app.refresh();
+      else {
+        app.refresh();
+        if (pending) {
+          const p = pending;
+          pending = null;
+          if (p.tab) app.go(p.tab);
+          if (p.call === 'delegation') app.openDelegation();
+        }
+      }
     }
     sheet.querySelector('#uOk').onclick = function () { done(false); };
     const t = sheet.querySelector('#uTry');

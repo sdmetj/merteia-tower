@@ -110,9 +110,17 @@ export function renderLobbyScreen(root, app) {
     const y = Math.floor((e.clientY - rect.top) * (LOBBY_H * LOBBY_TILE) / rect.height / LOBBY_TILE);
     if (ui.pick) {
       if (ui.ghost) {
-        if (!ui.ghost.ok) { app.toast('여기에는 놓을 수 없습니다'); return; }
-        const res = app.act({ type: 'LOBBY_PLACE', layer: ui.layer, id: ui.pick, x: ui.ghost.x, y: ui.ghost.y, rot: ui.ghost.rot });
-        if (res.ok) app.act({ type: 'FACILITY_BUILD', id: ui.pick });
+        if (!ui.ghost.ok) {
+          const chk = canPlace(G, ui.layer, ui.pick, x, y, ui.ghost.rot, ui.pick);
+          ui.ghost.x = x; ui.ghost.y = y; ui.ghost.ok = chk.ok;
+          if (!chk.ok) app.toast(chk.why || '여기에는 놓을 수 없습니다');
+          app.refresh();
+          return;
+        }
+        const built = app.act({ type: 'FACILITY_BUILD', id: ui.pick });
+        const okBuild = built.some(function (ev) { return ev.kind === 'lobby:changed'; });
+        if (!okBuild) { app.refresh(); return; }
+        app.act({ type: 'LOBBY_PLACE', layer: ui.layer, id: ui.pick, x: ui.ghost.x, y: ui.ghost.y, rot: ui.ghost.rot });
         ui.pick = null; ui.ghost = null;
         app.refresh();
         return;

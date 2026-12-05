@@ -5,7 +5,7 @@ export function openReport(app, report) {
   const deathSet = {};
   for (let i = 0; i < (report.deaths || []).length; i++) deathSet[report.deaths[i]] = true;
   let html = '<h2>리셀의 보고</h2>';
-  html += '<div class="card tight"><div class="row between"><span class="small">' + dayLabel(report.from) + ' ' + timeLabel(report.from) + ' → ' + timeLabel(report.to) + '</span><span class="pill amber">' + report.hours + '시간</span></div>';
+  html += '<div class="card tight"><div class="row between"><span class="small">' + dayLabel(report.from) + ' ' + timeLabel(report.from) + ' → ' + (dayLabel(report.from) !== dayLabel(report.to) ? dayLabel(report.to) + ' ' : '') + timeLabel(report.to) + '</span><span class="pill amber">' + report.hours + '시간</span></div>';
   html += '<div class="row small" style="gap:10px;margin-top:6px"><span>교전 <b>' + report.battles + '</b></span><span>승 ' + report.wins + ' / 패 ' + report.losses + '</span><span style="color:' + (report.deaths.length ? '#FF9B90' : 'var(--text2)') + '">사망 ' + report.deaths.length + '</span></div>';
   if (report.deaths.length) html += '<div class="small" style="color:#FF9B90;margin-top:6px">' + report.deaths.map(esc).join(', ') + ' — 추모록에 기록했습니다.</div>';
   html += '</div>';

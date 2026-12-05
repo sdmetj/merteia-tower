@@ -94,5 +94,6 @@ function estimate(G) {
     if (S.result.win) wins++;
     deaths += S.result.deaths.length;
   }
-  return '10시간이면 약 ' + Math.max(1, Math.round(10 * 60 / 4 / 6) * 1) + '회, ' + floor + '층 기준 승률 ' + Math.round(wins / 3 * 100) + '%, 사망 ' + deaths + '명(3회 표본).';
+  const est = Math.min(24, Math.max(4, Math.round(10 / 1.6)));
+  return '10시간이면 약 ' + (est - 2) + '~' + (est + 2) + '회, ' + floor + '층 기준 승률 ' + Math.round(wins / 3 * 100) + '%, 사망 ' + deaths + '명(3회 표본).';
 }

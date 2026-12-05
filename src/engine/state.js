@@ -21,9 +21,9 @@ export function createState(seed, now) {
       flags: { lobby_built_once: false, room_named: false, bonus13: false }
     },
     wallet: {
-      gold: 500, fragment: 300, shard: 0,
+      gold: 900, fragment: 300, shard: 0,
       stone: { fire: 0, water: 0, wind: 0, earth: 0, light: 0, dark: 0 },
-      mat: { wood: 20, stone: 10, ore: 5, leather: 0, cloth: 0, herb: 0 },
+      mat: { wood: 40, stone: 30, ore: 10, leather: 4, cloth: 6, herb: 4 },
       food: { grain: 5, meat: 2, herb: 3 }
     },
     heroes: {},
