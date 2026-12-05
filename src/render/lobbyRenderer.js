@@ -153,10 +153,16 @@ function drawTower(ctx, G, layout) {
   const tw = layout.tw * 1.05;
   const midY = topY + (baseY - topY) * 0.55;
 
+  const halo = ctx.createRadialGradient(cx, baseY - (baseY - topY) * 0.55, 8, cx, baseY - (baseY - topY) * 0.55, bw * 1.5);
+  halo.addColorStop(0, 'rgba(90,120,170,0.16)');
+  halo.addColorStop(1, 'rgba(90,120,170,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(cx - bw * 1.6, topY - 20, bw * 3.2, baseY - topY + 20);
   const grad = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
-  grad.addColorStop(0, '#0a0f18');
-  grad.addColorStop(0.5, '#131a26');
-  grad.addColorStop(1, '#080c13');
+  grad.addColorStop(0, '#101724');
+  grad.addColorStop(0.45, '#1b2434');
+  grad.addColorStop(0.75, '#151d2a');
+  grad.addColorStop(1, '#0b111a');
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.moveTo(cx - bw / 2, baseY);
@@ -169,7 +175,7 @@ function drawTower(ctx, G, layout) {
   ctx.lineTo(cx + bw / 2, baseY);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(217,188,130,0.10)';
+  ctx.strokeStyle = 'rgba(217,188,130,0.30)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -230,8 +236,13 @@ function drawGround(ctx, G, layout) {
     for (let x = 0; x < 10; x++) {
       const r = tileRect(layout, x, y, 1, 1);
       const hsh = hash32(x, y, G.seed & 255, 3, 5) % 100;
-      ctx.fillStyle = hsh > 50 ? '#151d27' : '#121922';
+      const path = (x >= 3 && x <= 6 && y >= 2 && y <= 12) || (x >= 2 && x <= 7 && (y === 12 || y === 13));
+      ctx.fillStyle = path ? (hsh > 50 ? '#202731' : '#1c232d') : (hsh > 50 ? '#141c26' : '#111821');
       ctx.fillRect(r.x, r.y, r.w + 0.4, r.h + 0.4);
+      if (path) {
+        ctx.fillStyle = 'rgba(217,188,130,0.035)';
+        ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.018)';
       ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -265,6 +276,18 @@ function drawBuilding(ctx, G, f, layout) {
   const r = tileRect(layout, f.x, f.y, fp.w, fp.h);
   const lv = levelOf(G, f.id) || 1;
 
+  // 대지 — 놓인 자리가 설계된 터로 보이게
+  ctx.save();
+  ctx.fillStyle = 'rgba(24,31,42,0.55)';
+  rr(ctx, r.x + 2, r.y + 2, r.w - 4, r.h - 4, 6);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(217,188,130,0.10)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(217,188,130,0.06)';
+  ctx.fillRect(r.x + 4, r.y + r.h - 4, r.w - 8, 2);
+  ctx.restore();
+
   // 접지 그림자
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
@@ -277,15 +300,17 @@ function drawBuilding(ctx, G, f, layout) {
   if (f.id === 'summon') { drawSummonBase(ctx, f, layout, r); return; }
 
   const img = buildImage(def.art);
+  let topY = r.y;
   if (ready(img)) {
     const iw = img.naturalWidth || 1;
     const ih = img.naturalHeight || 1;
-    let ww = r.w * 0.98;
+    let ww = r.w * 1.12;
     let hh = ww * ih / iw;
-    const maxH = r.h * 1.55 + 18;
+    const maxH = r.h * 1.75 + 26;
     if (hh > maxH) { hh = maxH; ww = hh * iw / ih; }
     const x = r.x + (r.w - ww) / 2;
     const y = r.y + r.h - hh + 2;
+    topY = y;
     ctx.save();
     ctx.filter = 'saturate(0.92) brightness(0.94)';
     ctx.drawImage(img, x, y, ww, hh);
@@ -315,7 +340,7 @@ function drawBuilding(ctx, G, f, layout) {
     ctx.fillText('L' + lv, r.x + 7, r.y + 12.5);
   }
 
-  const labelY = r.y + 4 - (r.h > 70 ? 8 : 2);
+  const labelY = Math.max(layout.y0 + 10, topY - 7);
   pill(ctx, r.x + r.w / 2, labelY, def.name, { dot: f.id === 'summon' ? '#7FD6C4' : '#D9BC82' });
 }
 
@@ -364,7 +389,7 @@ function drawGate(ctx, G, f, layout, r) {
   ctx.textAlign = 'center';
   ctx.fillText('I  ·  II  ·  III', cx, base - h * 0.08);
 
-  pill(ctx, cx, r.y + 2, '탑의 문', { dot: '#E47A6E', hot: true });
+  pill(ctx, cx, r.y - 4, '탑의 문', { dot: '#E47A6E', hot: true });
 }
 
 function drawSummonBase(ctx, f, layout, r) {
@@ -393,7 +418,67 @@ function drawSummonBase(ctx, f, layout, r) {
   ctx.fillStyle = 'rgba(217,188,130,0.10)';
   ctx.beginPath(); ctx.arc(0, 0, rad * 0.92, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  pill(ctx, cx, r.y + 2, '소환진', { dot: '#7FD6C4', hot: true });
+  pill(ctx, cx, r.y - 4, '소환진', { dot: '#7FD6C4', hot: true });
+}
+
+const PROPS = [
+  { x: 1.7, y: 2.2, t: 'pine', s: 1.05 }, { x: 7.5, y: 2.3, t: 'pine', s: 0.92 },
+  { x: 8.7, y: 3.2, t: 'rock', s: 0.8 }, { x: 1.2, y: 9.3, t: 'pine', s: 0.9 },
+  { x: 8.8, y: 5.4, t: 'bush', s: 1.0 }, { x: 8.7, y: 8.8, t: 'pine', s: 1.0 },
+  { x: 2.1, y: 13.3, t: 'bush', s: 0.9 }, { x: 7.4, y: 14.4, t: 'pine', s: 1.08 },
+  { x: 8.9, y: 14.2, t: 'rock', s: 0.7 }, { x: 1.2, y: 15.3, t: 'bush', s: 0.8 },
+  { x: 6.9, y: 3.0, t: 'rock', s: 0.6 }, { x: 2.3, y: 12.6, t: 'bush', s: 0.7 }
+];
+
+function drawProp(ctx, p, layout) {
+  const x = layout.x0 + (p.x + 0.5) * layout.tw;
+  const y = layout.y0 + (p.y + 0.9) * layout.th;
+  const sc = p.s * (layout.tw / 39);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 13 * sc, 4 * sc, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (p.t === 'pine') {
+    ctx.fillStyle = '#131a1d';
+    ctx.fillRect(x - 1.2 * sc, y - 10 * sc, 2.4 * sc, 10 * sc);
+    for (let k = 0; k < 3; k++) {
+      const w = (16 - k * 3.5) * sc;
+      const yy = y - (12 + k * 10) * sc;
+      ctx.fillStyle = k === 0 ? '#18261f' : k === 1 ? '#1b2c23' : '#203428';
+      ctx.beginPath();
+      ctx.moveTo(x, yy - 15 * sc);
+      ctx.lineTo(x - w, yy + 4 * sc);
+      ctx.lineTo(x + w, yy + 4 * sc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(127,214,196,0.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  } else if (p.t === 'bush') {
+    ctx.fillStyle = '#182620';
+    ctx.beginPath();
+    ctx.arc(x - 5 * sc, y - 4 * sc, 6 * sc, 0, Math.PI * 2);
+    ctx.arc(x + 3 * sc, y - 3 * sc, 5 * sc, 0, Math.PI * 2);
+    ctx.arc(x, y - 7 * sc, 5.5 * sc, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(127,214,196,0.08)';
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#1c232b';
+    ctx.beginPath();
+    ctx.moveTo(x - 9 * sc, y);
+    ctx.lineTo(x - 5 * sc, y - 9 * sc);
+    ctx.lineTo(x + 3 * sc, y - 11 * sc);
+    ctx.lineTo(x + 9 * sc, y - 3 * sc);
+    ctx.lineTo(x + 6 * sc, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217,188,130,0.10)';
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawDecor(ctx, d, layout) {
@@ -461,10 +546,12 @@ function drawStatic(ctx, G, layout) {
   const objs = [];
   for (let i = 0; i < list.length; i++) objs.push({ kind: 'f', y: list[i].y + footprint(list[i].id, list[i].rot).h, d: list[i] });
   for (let i = 0; i < L.decor.length; i++) objs.push({ kind: 'd', y: L.decor[i].y + footprint(L.decor[i].id, L.decor[i].rot || 0).h, d: L.decor[i] });
+  for (let i = 0; i < PROPS.length; i++) objs.push({ kind: 'p', y: PROPS[i].y, d: PROPS[i] });
   objs.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < objs.length; i++) {
     if (objs[i].kind === 'f') drawBuilding(ctx, G, objs[i].d, layout);
-    else drawDecor(ctx, objs[i].d, layout);
+    else if (objs[i].kind === 'd') drawDecor(ctx, objs[i].d, layout);
+    else drawProp(ctx, objs[i].d, layout);
   }
   // 비네트
   const vg = ctx.createRadialGradient(layout.w / 2, layout.h * 0.52, layout.h * 0.18, layout.w / 2, layout.h * 0.52, layout.h * 0.72);
@@ -542,11 +629,11 @@ function drawActors(ctx, G, layout, now) {
     const y = layout.y0 + (a.y + 0.95) * layout.th;
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 1, 9, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 1, 12, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
     const img = heroChibi(h.art);
-    const w = 29;
-    const hh = 33;
+    const w = 40;
+    const hh = 45;
     if (ready(img)) {
       ctx.save();
       ctx.filter = 'saturate(0.96) brightness(1.02)';

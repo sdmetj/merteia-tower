@@ -18,8 +18,8 @@ export function lobbyCanvasSize() { return { w: LOBBY_W * LOBBY_TILE, h: LOBBY_H
 
 // 세로 성역의 화면 배치 — HUD(위)와 도크(아래) 사이에 10×16 격자를 채운다.
 export function lobbyLayout(w, h) {
-  const top = Math.max(70, h * 0.115);
-  const bottom = h - Math.max(88, (h * 0.105));
+  const top = Math.max(90, h * 0.185);
+  const bottom = h - Math.max(92, (h * 0.11));
   let tw = w / LOBBY_W;
   let th = (bottom - top) / LOBBY_H;
   const maxTw = 66;
