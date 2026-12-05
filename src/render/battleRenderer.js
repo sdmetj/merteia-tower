@@ -263,7 +263,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
       ctx.font = (u.isBoss ? '700 11px' : '600 9.5px') + ' "Pretendard", -apple-system, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = isAlly ? 'rgba(220,230,245,0.85)' : 'rgba(240,180,170,0.9)';
-      const label = u.name + (u.isBoss ? '  P' + u.phase : '');
+      const label = u.name + (u.isBoss && u.phase > 1 ? '  P' + u.phase : '');
       ctx.fillText(label, p.x, hpY - 5);
     }
   }
