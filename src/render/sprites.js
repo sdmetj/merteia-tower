@@ -15,13 +15,18 @@ export function artPath(kind, key) {
 export function getImage(kind, key) {
   const k = kind + ':' + key;
   if (cache[k]) return cache[k];
-  if (missing[k]) return null;
   if (typeof Image === 'undefined') return null;
+  if ((missing[k] || 0) >= 3) return null;
   const img = new Image();
   img.decoding = 'async';
+  try { img.crossOrigin = 'anonymous'; } catch (e) { /* noop */ }
   img.onload = function () { generation++; };
   img.src = artPath(kind, key);
-  img.onerror = function () { missing[k] = true; generation++; };
+  img.onerror = function () {
+    missing[k] = (missing[k] || 0) + 1;
+    delete cache[k];
+    generation++;
+  };
   cache[k] = img;
   return img;
 }
