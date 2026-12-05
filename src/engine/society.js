@@ -144,7 +144,7 @@ export function societyTick(G, hour) {
       winner.morale = Math.min(100, winner.morale + 2);
       G.stats.spars = (G.stats.spars || 0) + 1;
       const verb = roll(G.seed, hour, 14, 1) < 0.5 ? '대련에서 눌렀다' : '대련을 받아냈다';
-      out.lines.push({ kind: 'spar', place: '광장', s: a.name + ' · ' + b.name + ' 자율 대련 — ' + winner.name + '가 ' + verb + '. 둘 다 전투 경험을 얻었다.' });
+      out.lines.push({ kind: 'spar', place: '광장', s: a.name + ' · ' + b.name + ' 자율 대련 — ' + subject(winner.name) + ' ' + verb + '. 둘 다 전투 경험을 얻었다.' });
       bubble(G, out, loser, lineFor(G.seed, hour, 15, SPAR_LINES), 'spar');
       if (roll(G.seed, hour, 16, 1) < 0.35) bubble(G, out, winner, lineFor(G.seed, hour, 17, SPAR_LINES), 'spar');
     }

@@ -39,6 +39,7 @@ export function mountLobby(root, app) {
       resize();
       const w = root.clientWidth || window.innerWidth;
       const h = root.clientHeight || window.innerHeight;
+      const t0 = performance.now();
       const layout = renderLobby(ctx, app.G, 1, {
         edit: !!app.editing,
         selected: ui.selected,
@@ -46,6 +47,10 @@ export function mountLobby(root, app) {
         pick: ui.pick,
         tutorial: app.G.progress.tutorial.step === 'summon' && !app.G.progress.tutorial.done
       }, now, w, h, dpr);
+      const dt = performance.now() - t0;
+      const pf = app._perf || (app._perf = { n: 0, sum: 0, max: 0 });
+      pf.n++; pf.sum += dt; if (dt > pf.max) pf.max = dt;
+      window.__perf = { drawMs: Math.round(pf.sum / pf.n * 100) / 100, maxMs: Math.round(pf.max * 100) / 100, frames: pf.n };
       app._lobbyLayout = layout;
       app._lobbyW = w;
       app._lobbyH = h;

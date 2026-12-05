@@ -104,7 +104,7 @@ export function enemyStats(floor, def, bossMul) {
   const hpMul = bossMul ? bossMul.hp : 1;
   const atkMul = bossMul ? bossMul.atk : 1;
   // 초반 3층은 조금 더 버티게 — 관전할 시간을 준다.
-  const early = floor <= 2 ? 3.0 : floor <= 5 ? 2.0 : 1;
+  const early = floor <= 1 ? 3.0 : floor <= 2 ? 2.4 : floor <= 3 ? 1.7 : 1;
   return {
     name: def.name, art: def.art, role: def.role, range: def.range,
     hp: Math.round(def.hp * 1.8 * (1 + ENEMY_SCALE.hp * k) * hpMul * early),

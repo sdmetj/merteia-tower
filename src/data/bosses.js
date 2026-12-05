@@ -1,6 +1,6 @@
 // 보스 정의 — 5층 단위. gimmick은 UI 힌트 카드 문구.
 export const BOSSES = {
-  b_05: { id: 'b_05', base: 'goblin', name: '고블린 무리', floor: 5, art: 'mon/goblin', gimmick: '3방향 웨이브 · 후열 침투', hint: '후열은 30초마다 침투한다. 수비 태세로 받아라.', hpMul: 1.0, atkMul: 1.0 },
+  b_05: { id: 'b_05', base: 'goblin', name: '고블린 무리', floor: 5, art: 'mon/goblin', gimmick: '3방향 웨이브 · 후열 침투', hint: '후열은 30초마다 침투한다. 수비 태세로 받아라.', hpMul: 0.9, atkMul: 0.75 },
   b_10: { id: 'b_10', base: 'blackpriest', name: '검은 사제', floor: 10, art: 'mon/wraith', gimmick: '성문 뒤에서 힐 · 거점 HP', hint: '사제를 먼저 끊어라. 성문은 버티지만 힐은 못 버틴다.', hpMul: 1.2, atkMul: 1.0 },
   b_15: { id: 'b_15', base: 'guard', name: '추격대장', floor: 15, art: 'unit/enemy_guard', gimmick: '매복 2회 · 사절 호위', hint: '사절이 앞서면 매복이 열린다. 핀으로 모여라.', hpMul: 1.3, atkMul: 1.1 },
   b_20: { id: 'b_20', base: 'dragon', name: '흑철룡 카이라', floor: 20, art: 'mon/dragon', gimmick: '3페이즈 · 브레스 전조 2초', hint: '브레스 전조 2초. 강제 후퇴는 30. 한 번은 살릴 수 있다.', hpMul: 3.4, atkMul: 1.5 },

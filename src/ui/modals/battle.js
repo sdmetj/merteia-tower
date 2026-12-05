@@ -62,7 +62,12 @@ export function openBattle(app) {
   function paint(now) {
     if (!document.body.contains(node)) return;
     resize();
+    const t0 = performance.now();
     renderBattle(ctx, G.battle, now, cw, ch, dpr);
+    const dt = performance.now() - t0;
+    const pf = app._bperf || (app._bperf = { n: 0, sum: 0, max: 0 });
+    pf.n++; pf.sum += dt; if (dt > pf.max) pf.max = dt;
+    window.__bperf = { drawMs: Math.round(pf.sum / pf.n * 100) / 100, maxMs: Math.round(pf.max * 100) / 100, frames: pf.n };
     raf = requestAnimationFrame(paint);
   }
   raf = requestAnimationFrame(paint);

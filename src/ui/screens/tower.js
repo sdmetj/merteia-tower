@@ -42,6 +42,7 @@ export function renderTower(root, app) {
   h += '<div class="grow"><div class="tiny muted" style="margin-bottom:3px">후열 · 화력</div><div class="row" style="gap:4px">' + slots(G, back, 'back') + '</div></div>';
   h += '</div>';
   h += '<button class="btn primary wide" id="tClimb" style="margin-top:11px"' + (cp <= 0 ? ' disabled' : '') + '>출정 — ' + pickFloor + '층</button>';
+  if (cp <= 0) h += '<div class="card tight" style="margin-top:8px;border-color:rgba(217,188,130,.45)"><div class="small">출전할 전투직이 없습니다. 소환진에서 새 이름을 부르거나, 편성에서 부상자를 확인하세요.</div><button class="btn amber wide" id="tSummon" style="margin-top:7px">소환진으로</button></div>';
   if (boss && isOpen(G, 'battle.hint')) h += '<div class="small" style="margin-top:8px;color:var(--spirit)">힌트 — ' + esc(boss.hint) + '</div>';
   h += '<div class="row" style="margin-top:7px;gap:6px"><button class="btn sm ghost grow" id="tParty">편성 고치기</button>' + (G.progress.unlocks.indexOf('party.slot2') >= 0 ? '<button class="btn sm ghost" id="tSwitch">' + (pid + 1) + '파티</button>' : '') + '</div>';
   h += '</div>';
@@ -101,6 +102,7 @@ export function renderTower(root, app) {
     if (bid === 'tClimb') app.startBattle(pickFloor);
     else if (bid === 'tParty') app.go('party');
     else if (bid === 'tSwitch') app.cycleParty();
+    else if (bid === 'tSummon') app.go('summon');
     const poke = e.target.closest('[data-pick]');
     if (poke) { const pid2 = poke.getAttribute('data-pick'); if (pid2 && G.heroes[pid2]) app.heroSheet(pid2); }
   };
