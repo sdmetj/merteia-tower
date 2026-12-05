@@ -106,6 +106,7 @@ export function createApp(G, opts) {
   function action(cmd) {
     if (!cmd) return;
     if (cmd === 'bag') { go('bag'); return; }
+    if (cmd === 'hub') { app.editLayout = false; go('hub'); return; }
     if (cmd === 'settings') { openSettings(app); return; }
     if (cmd.indexOf('facility:') === 0) { openFacility(app, cmd.split(':')[1]); return; }
     if (cmd.indexOf('hero:') === 0) { openHero(app, cmd.split(':')[1]); return; }

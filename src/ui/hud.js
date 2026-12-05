@@ -2,6 +2,7 @@
 import { esc, fmt } from './dom.js';
 
 const ICONS = {
+  hub: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
   heroes: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5.2 6-5.2s6 2 6 5.2"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.6c2.6 0 4.5 1.6 4.5 4.4"/></svg>',
   party: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/></svg>',
   summon: '<svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.2L21 10l-5.4 3.4L17 21l-5-3.6L7 21l1.4-7.6L3 10l6.8-1.8z"/></svg>',
@@ -15,8 +16,8 @@ export function renderHud(G, app) {
   const el = document.getElementById('hud');
   const inter = Math.round(G.master.interference || 0);
   el.innerHTML =
-    '<div class="brand"><div class="crest">✦</div><div class="bname">' + esc(s.name) +
-      '<small>Lv' + s.lv + '</small></div></div>' +
+    '<button class="brand" data-a="hub" aria-label="성역"><div class="crest">✦</div><div class="bname">' + esc(s.name) +
+      '<small>Lv' + s.lv + '</small></div></button>' +
     '<div class="res">' +
       '<span class="chip"><i>◈</i><b class="num">' + fmt(G.wallet.gold) + '</b></span>' +
       '<span class="chip"><i>✧</i><b class="num">' + fmt(G.wallet.frag) + '</b></span>' +
@@ -31,7 +32,7 @@ export function renderHud(G, app) {
 export function renderDock(G, app) {
   const el = document.getElementById('dock');
   const tabs = [
-    { id: 'heroes', name: '영웅' }, { id: 'party', name: '편성' }, { id: 'summon', name: '소환' },
+    { id: 'hub', name: '성역' }, { id: 'heroes', name: '영웅' }, { id: 'party', name: '편성' }, { id: 'summon', name: '소환' },
     { id: 'visions', name: '재생석' }, { id: 'journal', name: '일지' }, { id: 'politics', name: '정치' }
   ];
   el.innerHTML = tabs.map(function (t) {

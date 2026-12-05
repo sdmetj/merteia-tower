@@ -141,6 +141,8 @@ function openItemTarget(app, itemId) {
           else app.act({ type: 'GIFT', hero: heroId, item: itemId });
           closeSheet();
           app.bagItem = null;
+          app.bagStone = null;
+          app.refresh();
         };
       });
     }
