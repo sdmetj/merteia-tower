@@ -41,6 +41,7 @@ export function renderTower(root, app) {
   h += '<div class="row" style="gap:6px;margin-top:5px;align-items:stretch">';
   h += '<div class="grow"><div class="tiny muted" style="margin-bottom:3px">후열 · 화력</div><div class="row" style="gap:4px">' + slots(G, back, 'back') + '</div></div>';
   h += '</div>';
+  if (front.length === 0) h += '<div class="small" style="color:#FF9E95;margin-top:7px">전열이 비었습니다 — 적의 근접 공격이 후열로 바로 들어갑니다. 편성에서 전열을 채우세요.</div>';
   h += '<button class="btn primary wide" id="tClimb" style="margin-top:11px"' + (cp <= 0 ? ' disabled' : '') + '>출정 — ' + pickFloor + '층</button>';
   if (cp <= 0) h += '<div class="card tight" style="margin-top:8px;border-color:rgba(217,188,130,.45)"><div class="small">출전할 전투직이 없습니다. 소환진에서 새 이름을 부르거나, 편성에서 부상자를 확인하세요.</div><button class="btn amber wide" id="tSummon" style="margin-top:7px">소환진으로</button></div>';
   if (boss && isOpen(G, 'battle.hint')) h += '<div class="small" style="margin-top:8px;color:var(--spirit)">힌트 — ' + esc(boss.hint) + '</div>';

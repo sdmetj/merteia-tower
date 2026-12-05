@@ -139,7 +139,7 @@ export function openBattle(app) {
     if (payload.deaths && payload.deaths.length) {
       h += '<div class="card tight"><div class="small" style="color:#FF9E95">사망 — ' + payload.deaths.map(esc).join(', ') + '. 추모록에 이름을 새겼습니다.</div></div>';
     }
-    h += '<div class="card tight"><div class="small muted">' + (result.win ? '다음 층이 열렸습니다.' : '한 층 내려갑니다. 편성을 정비하세요.') + '</div></div>';
+    h += '<div class="card tight"><div class="small muted">' + (result.win ? '다음 층이 열렸습니다.' : (result.retreat ? '후퇴했습니다. 층은 그대로입니다. 편성을 정비하세요.' : '한 층 내려갑니다. 편성을 정비하세요.')) + '</div></div>';
     h += '<button class="btn primary wide" id="bClose">성역으로</button>';
     const ov = document.getElementById('overlay');
     ov.innerHTML = '<div class="sheet mid"><div class="grab"></div>' + h + '</div>';
