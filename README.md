@@ -1,4 +1,4 @@
-# 메르테이아: 백층의 탑 — 가로 16:9 Phase 1 코어 (beta.9.8)
+# 메르테이아: 백층의 탑 — 가로 16:9 Phase 1 코어 (beta.9.9)
 
 백층의 탑을 오르는 마스터가 되어, 이름의 문으로 불려온 영웅을 성역에서 굴리고, 층의 스테이지 맵에 부대를 올려보내는 다크 판타지 RPG.
 **돈은 쓰지 않고, 시간만 씁니다.**
@@ -84,7 +84,7 @@ main → ui → render → engine → data      (engine은 data·engine만 impor
 - `src/storage/` 읽고/쓰고/지우기만
 - 모든 상태 변경은 `dispatch(G, action)` 한 입구. 세이브는 `merteia.v3.save` 1키.
 
-### 검증 (2026-12-05, beta.9.8)
+### 검증 (2026-12-05, beta.9.9)
 
 ```bash
 node tools/check-deps.mjs   # OK — 파일 34개 · 금지 토큰 0 · 순환 0 · data 함수 0

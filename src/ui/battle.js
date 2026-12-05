@@ -177,8 +177,17 @@ function renderSide(container, units, els, side) {
   lineFront.className = 'line';
   back.forEach(function (u) { lineBack.appendChild(unitEl(u, els, side)); });
   front.forEach(function (u) { lineFront.appendChild(unitEl(u, els, side)); });
+  for (let i = back.length; i < 3; i++) lineBack.appendChild(emptySlot());
+  for (let i = front.length; i < 3; i++) lineFront.appendChild(emptySlot());
   if (side === 'enemy') { container.appendChild(lineBack); container.appendChild(lineFront); }
   else { container.appendChild(lineFront); container.appendChild(lineBack); }
+}
+
+function emptySlot() {
+  const d = document.createElement('div');
+  d.className = 'unit empty';
+  d.innerHTML = '<div class="nm" style="opacity:.3">—</div>';
+  return d;
 }
 
 function unitEl(u, els, side) {
