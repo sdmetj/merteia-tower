@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="wrap">
-  <iframe id="f" src="./index.html"></iframe>
+  <iframe id="f"></iframe>
   <div>
     <div style="color:#E8EDF5;margin-bottom:6px">iPhone 14 Pro · 393×852</div>
     <div id="err">errors: 0</div>
@@ -20,6 +20,8 @@
 </div>
 <script>
   var f = document.getElementById('f');
+  var q = new URLSearchParams(location.search);
+  f.src = './index.html' + (q.get('reset') === '1' ? '?reset=1' : '');
   setInterval(function () {
     try {
       var e = f.contentWindow.__clientErrors || [];

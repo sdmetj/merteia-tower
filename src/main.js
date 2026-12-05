@@ -16,6 +16,14 @@ function seedOf(t) { return (Math.floor(t / 1000) ^ 0x5f3759df) >>> 0; }
 
 function boot() {
   const now = nowMs();
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('reset') === '1') {
+      localStorage.removeItem('pmu.save.v1');
+      localStorage.removeItem('pmu.save.bak');
+      history.replaceState(null, '', location.pathname);
+    }
+  } catch (e) { /* noop */ }
   let G = load();
   if (!G) {
     G = createState(seedOf(now), now);
