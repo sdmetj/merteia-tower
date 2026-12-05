@@ -4,6 +4,7 @@ import { TALENT, STAR_CAP, ASCEND_COST, TEREHEN } from '../data/balance.js';
 import { ITEMS } from '../data/items.js';
 import { heroStats, statCap, bpOf, jobFit } from '../engine/calc.js';
 import { SKILLS } from '../data/skills.js';
+import { TRAITS } from '../data/traits.js';
 import { esc, fmt, openSheet, closeSheet, toast, artBg, stars } from './dom.js';
 
 export function renderHeroes(app, root) {
@@ -25,12 +26,14 @@ export function renderHeroes(app, root) {
   screen.querySelector('[data-a="go:party"]').onclick = function () { app.go('party'); };
 }
 
+function shownTalent(h) { return h.talentKnown ? (h.fakeGrade || h.talent) : '?'; }
+
 function hcard(h) {
   return '<button class="hcard" data-hero="' + h.id + '">' +
     '<div class="art" style="' + artBg(h.art) + ';background-size:cover;background-position:center 14%"></div>' +
     '<div class="shade"></div>' +
     '<span class="st">' + stars(h.starNow) + '</span>' +
-    '<span class="tal ' + (h.talentKnown ? (h.talent === 'EX' ? 'ex' : (h.talent === 'S' || h.talent === 'A') ? 's' : '') : '') + '">' + (h.talentKnown ? h.talent : '?') + '</span>' +
+    '<span class="tal ' + (h.talentKnown ? (shownTalent(h) === 'EX' ? 'ex' : (shownTalent(h) === 'S' || shownTalent(h) === 'A') ? 's' : '') : '') + '">' + shownTalent(h) + '</span>' +
     '<span class="nm">' + esc(h.name) + '</span>' +
     '<span class="lv">Lv ' + h.level + '</span>' +
     '</button>';
@@ -156,15 +159,15 @@ export function openHero(app, id) {
         '<div style="position:absolute;inset:0;' + artBg(h.art) + ';background-size:cover;background-position:center 12%"></div></div>' +
       '<div class="grow">' +
         '<div class="row between"><div><b style="font-size:17px">' + esc(h.name) + '</b> <span class="stars" style="font-size:11px">' + stars(h.starNow) + '</span></div>' +
-          '<span class="tag ' + (h.talentKnown ? (h.talent === 'EX' ? 'r' : (h.talent === 'S' || h.talent === 'A') ? 'g' : '') : '') + '">재능 ' + (h.talentKnown ? h.talent + ' · ' + t.name : '?') + '</span></div>' +
+          '<span class="tag ' + (h.talentKnown ? (shownTalent(h) === 'EX' ? 'r' : (shownTalent(h) === 'S' || shownTalent(h) === 'A') ? 'g' : '') : '') + '">재능 ' + (h.talentKnown ? shownTalent(h) + ' · ' + (TALENT[shownTalent(h)] || t).name : '?') + '</span></div>' +
         '<div class="small muted">' + esc(st.jobName) + ' · ' + esc(h.title || '이름 없는 자') + ' · ' + (h.status === 'injured' ? '<span class="danger">부상</span>' : h.status === 'tainted' ? '<span class="danger">오염</span>' : '정상') + '</div>' +
         '<div class="statgrid" style="margin-top:5px">' +
-          '<div class="s">BP<b>' + st.bp + '</b></div><div class="s">HP<b>' + st.hp + '</b></div><div class="s">공격<b>' + st.atk + '</b></div>' +
+          '<div class="s">전투력<b>' + st.bp + '</b></div><div class="s">HP<b>' + st.hp + '</b></div><div class="s">공격<b>' + st.atk + '</b></div>' +
           '<div class="s">방어<b>' + st.def + '</b></div><div class="s">마법<b>' + st.mag + '</b></div><div class="s">속도<b>' + st.spd + '</b></div>' +
         '</div>' +
         '<div class="tiny muted" style="margin-top:4px">Lv ' + h.level + '/' + cap + ' · 적합도 ' + Math.round(st.fit * 100) + '% · 신뢰 ' + h.trust + ' · 공포 ' + h.fear + ' · 투지 ' + h.resolve + ' · 오염 ' + (h.contamination || 0) + '</div>' +
         '<div style="margin-top:4px">' + aptHtml + '</div>' +
-        '<div class="help" style="margin-top:3px">특성: ' + (st.traits.length ? st.traits.map(function (x) { return x.replace('t_', ''); }).join(', ') : '없음') + ' · 전투 ' + (h.battles || 0) + '회</div>' +
+        '<div class="help" style="margin-top:3px">특성: ' + (st.traits.length ? st.traits.map(function (x) { return TRAITS[x] ? TRAITS[x].name : x.replace('t_', ''); }).join(', ') : '없음') + ' · 전투 ' + (h.battles || 0) + '회</div>' +
         '<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-gift="1">가방에서 건네기</button>' +
         '<button class="btn sm" data-promote="1">승급 의식</button>' +
         (h.talentKnown ? '' : '<button class="btn sm" data-ap="1">적성 감정</button>') + '</div>' +

@@ -58,5 +58,5 @@ export function showSummonResult(app, p) {
   const close = function () { box.classList.remove('on'); box.innerHTML = ''; app.refresh(); };
   box.querySelector('.sr-close').onclick = close;
   box.querySelector('.sr-body').onclick = function (e) { if (e.target === box.querySelector('.sr-body')) close(); };
-  if (heroes.length === 1 && heroes[0].star >= 4) toast('★' + heroes[0].star + ' ' + heroes[0].name + '이(가) 왔다.', false);
+  if (heroes.length === 1 && heroes[0].star >= 4) toast('★' + heroes[0].star + ' ' + heroes[0].name + ' 등장.', false);
 }

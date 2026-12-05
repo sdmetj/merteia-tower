@@ -313,7 +313,7 @@ export function mapTick(G, dt) {
   }
   if (node && node.type === 'supply' && !node.done) {
     node.done = true;
-    events.push({ kind: 'supply', text: '보급 상자를 찾았다. 간섭력 +10.' });
+    events.push({ kind: 'supply', text: '보급 상자를 찾았다. 마력 +10.' });
   }
 
   // 거점 유지

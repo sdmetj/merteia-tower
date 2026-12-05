@@ -4,6 +4,7 @@ import { BATTLE, RETREAT_HP } from '../data/balance.js';
 import { SKILLS } from '../data/skills.js';
 import { failureRule, elementMul, critChance } from './calc.js';
 import { rng } from './prng.js';
+import { iGa } from './josa.js';
 
 let UID = 0;
 
@@ -217,7 +218,7 @@ function applyDamage(B, u, t, dmg, skill, events, tStart) {
       const moved = Math.round(final * 0.3);
       final -= moved;
       guardian.hp -= moved;
-      events.push({ t: tStart, kind: 'note', text: guardian.name + '이(가) ' + t.name + '의 앞을 막아 30%를 대신 맞았다.' });
+      events.push({ t: tStart, kind: 'note', text: iGa(guardian.name) + ' ' + t.name + '의 앞을 막아 30%를 대신 맞았다.' });
       if (guardian.hp <= 0) downUnit(B, guardian, events, tStart);
       guardian.ppUsed.cover = 1;
     }
@@ -229,7 +230,7 @@ function applyDamage(B, u, t, dmg, skill, events, tStart) {
   if (crit) final = Math.round(final * 1.5);
   t.hp -= final;
   u.dealt += final;
-  events.push({ t: tStart, kind: 'dmg', actorId: u.uid, targetId: t.uid, actor: u.name, target: t.name, dmg: final, crit: crit, skill: skill ? skill.name : '공격', hpAfter: Math.max(0, t.hp), maxHp: t.maxHp, row: t.row, side: t.side });
+  events.push({ t: tStart, kind: 'dmg', actorId: u.uid, targetId: t.uid, actor: u.name, target: t.name, dmg: final, crit: crit, skill: skill ? skill.name : '공격', fx: skill ? skill.fx : 'slash', hpAfter: Math.max(0, t.hp), maxHp: t.maxHp, row: t.row, side: t.side });
   if (t.hp <= 0) downUnit(B, t, events, tStart);
   else if (t.side === 'ally' && t.hp / t.maxHp <= RETREAT_HP) tryRetreat(B, t, events, tStart);
   // 반격 PP
@@ -237,7 +238,7 @@ function applyDamage(B, u, t, dmg, skill, events, tStart) {
     t.ppUsed.counter = 1;
     const cd = Math.max(1, Math.round(damageCalc(t, u, null) * 0.4));
     u.hp -= cd;
-    events.push({ t: tStart + 0.05, kind: 'dmg', actorId: t.uid, targetId: u.uid, actor: t.name, target: u.name, dmg: cd, crit: false, skill: '반격', hpAfter: Math.max(0, u.hp), maxHp: u.maxHp, side: u.side });
+    events.push({ t: tStart + 0.05, kind: 'dmg', actorId: t.uid, targetId: u.uid, actor: t.name, target: u.name, dmg: cd, crit: false, skill: '반격', fx: 'arrow', hpAfter: Math.max(0, u.hp), maxHp: u.maxHp, side: u.side });
     if (u.hp <= 0) downUnit(B, u, events, tStart + 0.05);
   }
 }
@@ -246,14 +247,14 @@ function downUnit(B, u, events, t) {
   u.hp = 0;
   u.alive = false;
   u.downed = true;
-  events.push({ t: t, kind: 'down', actorId: u.uid, name: u.name, side: u.side, text: u.name + '이(가) 쓰러졌다.' });
+  events.push({ t: t, kind: 'down', actorId: u.uid, name: u.name, side: u.side, text: iGa(u.name) + ' 쓰러졌다.' });
   // 성직자 소생 PP
   const cleric = u.side === 'ally' ? B.allies.filter(function (a) { return a.alive && !a.retreated && a.ppKind === 'pp_revive' && !a.ppUsed.revive; })[0] : null;
   if (cleric) {
     cleric.ppUsed.revive = 1;
     setTimeoutNoop();
     u.alive = true; u.downed = false; u.hp = Math.round(u.maxHp * 0.25);
-    events.push({ t: t + 0.1, kind: 'note', text: cleric.name + '의 소생 — ' + u.name + '이(가) 다시 일어섰다.' });
+    events.push({ t: t + 0.1, kind: 'note', text: cleric.name + '의 소생 — ' + iGa(u.name) + ' 다시 일어섰다.' });
   }
 }
 
@@ -269,7 +270,7 @@ function tryRetreat(B, u, events, t) {
   if (rng(B.seed, 'retreat' + B.round + u.uid)() < p) {
     u.retreated = true;
     u.alive = true;
-    events.push({ t: t + 0.1, kind: 'retreat', actorId: u.uid, name: u.name, text: u.name + '이(가) 견디지 못하고 전열에서 물러났다. (사망 없음)' });
+    events.push({ t: t + 0.1, kind: 'retreat', actorId: u.uid, name: u.name, text: iGa(u.name) + ' 견디지 못하고 전열에서 물러났다. — 사망 없음' });
   }
 }
 
@@ -318,14 +319,14 @@ function executeSkill(B, u, picked, events, t) {
     return;
   }
   let label = sk ? sk.name : '공격';
-  events.push({ t: t, kind: 'act', actorId: u.uid, actor: u.name, skill: label, side: u.side, note: note, row: u.row });
+  events.push({ t: t, kind: 'act', actorId: u.uid, actor: u.name, skill: label, fx: sk ? sk.fx : 'slash', side: u.side, note: note, row: u.row });
   if (sk && (sk.kind === 'heal' || sk.kind === 'healAll')) {
     for (let i = 0; i < targets.length; i++) {
       const tg = targets[i];
       const amount = Math.round(Math.max(u.mag, u.atk * 0.5) * sk.coef * 1.5 * (u.fit || 1));
       tg.hp = Math.min(tg.maxHp, tg.hp + amount);
       u.healed += amount;
-      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: amount, skill: label, hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side });
+      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: amount, skill: label, fx: 'heal', hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side });
     }
     return;
   }
@@ -333,7 +334,7 @@ function executeSkill(B, u, picked, events, t) {
     if (targets.length) {
       const tg = targets[0];
       tg.alive = true; tg.downed = false; tg.hp = Math.round(tg.maxHp * sk.coef);
-      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: tg.hp, skill: label, hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side, text: tg.name + '이(가) 다시 일어섰다.' });
+      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: tg.hp, skill: label, hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side, text: iGa(tg.name) + ' 다시 일어섰다.' });
     }
     return;
   }
@@ -382,7 +383,7 @@ export function stepClash(B) {
     if (u.poison > 0) {
       u.hp -= Math.round(u.maxHp * 0.04);
       u.poison--;
-      events.push({ t: B.round, kind: 'dmg', actorId: u.uid, targetId: u.uid, actor: '독', target: u.name, dmg: Math.max(1, Math.round(u.maxHp * 0.04)), crit: false, skill: '독', hpAfter: Math.max(0, u.hp), maxHp: u.maxHp, side: u.side });
+      events.push({ t: B.round, kind: 'dmg', actorId: u.uid, targetId: u.uid, actor: '독', target: u.name, dmg: Math.max(1, Math.round(u.maxHp * 0.04)), crit: false, skill: '독', fx: 'hex', hpAfter: Math.max(0, u.hp), maxHp: u.maxHp, side: u.side });
       if (u.hp <= 0) downUnit(B, u, events, B.round);
     }
   }
@@ -459,7 +460,7 @@ export function resolveClash(B, regime, law) {
     }
     out.allies.push(rec);
   }
-  out.text = out.deaths.length ? out.deaths[0].name + '이(가) 돌아오지 못했다.' : out.injuries.length ? '부상자는 있지만 모두 살아 돌아왔다.' : '전원 무사하다.';
+  out.text = out.deaths.length ? iGa(out.deaths[0].name) + ' 돌아오지 못했다.' : out.injuries.length ? '부상자는 있지만 모두 살아 돌아왔다.' : '전원 무사하다.';
   return out;
 }
 

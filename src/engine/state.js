@@ -4,6 +4,7 @@ import { HERO_BY_ID } from '../data/heroes.js';
 import { JOBS } from '../data/jobs.js';
 import { SKILLS, JOB_SKILLS } from '../data/skills.js';
 import { ITEMS } from '../data/items.js';
+import { iGa } from './josa.js';
 
 export function createGame(seed, now) {
   const G = {
@@ -151,7 +152,7 @@ export function removeHero(G, id, cause, at, where) {
   }
   G.progress.cleared = G.progress.cleared || [];
   G.stats.deaths++;
-  log(G, at || G.lastSeenAt, where || '전장', h.name + '이(가) 사라졌다. ' + (cause === 'duel' ? '대기실의 결투였다.' : cause === 'purge' ? '합성제단에 바쳐졌다.' : '전장에서 돌아오지 못했다.'));
+  log(G, at || G.lastSeenAt, where || '전장', iGa(h.name) + ' 사라졌다. ' + (cause === 'duel' ? '대기실의 결투였다.' : cause === 'purge' ? '합성제단에 바쳐졌다.' : '전장에서 돌아오지 못했다.'));
   return rec;
 }
 

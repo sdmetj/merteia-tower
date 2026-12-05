@@ -8,7 +8,7 @@ export const STAR_NAME = ['', '★1', '★2', '★3', '★4', '★5', '★6', '�
 export const BASE_BP = [0, 100, 118, 140, 166, 197, 234, 280];
 // 재능 = 도달점·기울기. EX는 테레헨 전용.
 export const TALENT = {
-  EX: { grade: 'EX', coef: 1.75, score: 1.6, slots: 2, ascend: 0, tau: -0.06, name: '규격 외' },
+  EX: { grade: 'EX', coef: 1.75, score: 1.6, slots: 2, ascend: 0, tau: -0.06, name: '이변' },
   S: { grade: 'S', coef: 1.32, score: 1.0, slots: 1, ascend: 0.15, tau: -0.04, name: '천재' },
   A: { grade: 'A', coef: 1.18, score: 0.5, slots: 1, ascend: 0.05, tau: -0.02, name: '인재' },
   B: { grade: 'B', coef: 1.05, score: 0, slots: 0, ascend: 0, tau: 0, name: '평범' },
@@ -61,7 +61,7 @@ export const FAIL = {
 export const RETREAT_HP = 0.25;
 export const INJURY_DAYS = 3;
 
-// 간섭력
+// 마력(개입 자원)
 export const INTERFERENCE = {
   max: 100, start: 100, regenPerMin: 6,
   supply: { id: 'supply', name: '응급 보급', cost: 25, uses: 2, desc: '대상 1명 HP 25% 회복' },
@@ -146,4 +146,4 @@ export const ECONOMY = {
 };
 
 // 버전
-export const BUILD = 'beta.9.0';
+export const BUILD = 'v4.0.0';

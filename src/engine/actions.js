@@ -14,6 +14,7 @@ import { recordVision, manualScreen, autoScreen } from './vision.js';
 import { formFactions, socialEvent, purge, appointSubmaster, dismissSubmaster, submasterRuling, lawForPersona } from './society.js';
 import { advance } from './worldClock.js';
 import { rng } from './prng.js';
+import { iGa } from './josa.js';
 
 function ev(kind, payload) { return { kind: kind, payload: payload || {} }; }
 
@@ -175,7 +176,7 @@ function doSummon(G, action, events) {
     p.slots.push({ hero: heroes[i].id, row: row });
     if (!p.leader) p.leader = heroes[i].id;
   }
-  log(G, G.lastSeenAt, '소환진', ten ? '10연차 소환 — ' + heroes.map(function (h) { return h.name; }).join(', ') : heroes.length ? heroes[0].name + '이(가) 문을 넘었다.' : '아무도 오지 않았다.');
+  log(G, G.lastSeenAt, '소환진', ten ? '10연차 소환 — ' + heroes.map(function (h) { return h.name; }).join(', ') : heroes.length ? iGa(heroes[0].name) + ' 문을 넘었다.' : '아무도 오지 않았다.');
   events.push(ev('summon:done', { heroes: heroes.map(function (h) { return { id: h.id, name: h.name, star: h.star, talent: h.talent, talentKnown: h.talentKnown, art: h.art, job: h.job.id, title: h.title }; }), free: free, cost: free ? 0 : cost }));
   return { events: events };
 }
@@ -210,6 +211,7 @@ function doGift(G, action, events) {
       h.traits = h.traits || {};
       h.traits.t_bloom = 1;
       h.talent = 'EX';
+      h.fakeGrade = null;
       h.title = TEREHEN.title;
       h.apt.command = Math.max(2, h.apt.command || 0);
       h.skills = (h.skills || []).concat(['sk_bloom']).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -299,8 +301,11 @@ function doAppraise(G, action, events) {
   if (h.id === TEREHEN.id && !h.secretAwakened) {
     if (G.wallet.gold < 200) return { events: [ev('toast', { text: '금이 부족하다. (200 필요)' })] };
     G.wallet.gold -= 200;
-    log(G, G.lastSeenAt, '훈련소', h.name + '의 감정 — 측정기의 바늘이 규격을 벗어났다.');
-    events.push(ev('appraise:done', { heroId: h.id, grade: '?', name: h.name, text: '감정기의 바늘이 규격을 벗어나 멈췄다. 재능은 측정 불가 — 이 아이는 아직 아무것도 아니다.', latent: null }));
+    h.talentKnown = true;
+    h.fakeGrade = 'C';
+    h.trust = Math.min(100, h.trust + 2);
+    log(G, G.lastSeenAt, '훈련소', h.name + '의 적성 감정 — 재능 C, 주적성 ' + FAMILY_NAME[mainFamily(h)] + '.');
+    events.push(ev('appraise:done', { heroId: h.id, grade: 'C', name: h.name, latent: null, text: h.name + '의 재능은 C — 평범 이하. 주적성은 ' + FAMILY_NAME[mainFamily(h)] + '.' }));
     return { events: events };
   }
   const t = TALENT[h.talent] || TALENT.B;
@@ -368,8 +373,8 @@ function doPromote(G, action, events) {
   h.starNow += 1;
   G.stats.promoted++;
   h.trust = Math.min(100, h.trust + 3);
-  log(G, G.lastSeenAt, '합성제단', h.name + '이(가) ' + h.starNow + '성이 되었다.');
-  events.push(ev('promote:ok', { heroId: h.id, star: h.starNow, text: h.name + '이(가) ' + h.starNow + '성이 되었다. 상한 Lv' + statCap(h.starNow) + '.' }));
+  log(G, G.lastSeenAt, '합성제단', iGa(h.name) + ' ' + h.starNow + '성이 되었다.');
+  events.push(ev('promote:ok', { heroId: h.id, star: h.starNow, text: iGa(h.name) + ' ' + h.starNow + '성이 되었다. 상한 Lv' + statCap(h.starNow) + '.' }));
   return { events: events };
 }
 
@@ -501,7 +506,7 @@ function doIntervene(G, action, events) {
   if (kind === 'reroute') cost = 10;
   else if (kind === 'priority') cost = 15;
   else if (kind === 'retreat') cost = 30;
-  if (G.master.interference < cost) return { events: [ev('toast', { text: '간섭력이 부족하다.' })] };
+  if (G.master.interference < cost) return { events: [ev('toast', { text: '마력이 부족하다.' })] };
   if (kind === 'reroute' && action.node) {
     const path = findPath(map, map.squad.node, action.node);
     if (path.length) {

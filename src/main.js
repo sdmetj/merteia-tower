@@ -95,7 +95,7 @@ function showStarter(app) {
       pick('h_001', '엘렌', '한 자루의 검', '전열 근접 딜러. ★5 검사 — 초반의 무게를 혼자 버틴다.') +
       pick('h_002', '라나', '값을 매기는 자', '전열 근접 딜러. ★5 검사 — 적색 단발, 왼뿔과 잘린 오른뿔.') +
     '</div>' +
-    '<div class="help" style="margin-top:10px;text-align:center">★1 테레헨과 ★1 돌쇠·영자가 함께 왔다. 테레헨은 평범해 보인다.</div>';
+    '<div class="help" style="margin-top:10px;text-align:center">★1 셋이 함께 왔다. 이름을 외울 것도 없다.</div>';
   openSheet({
     title: '첫 영웅', sub: '선택은 한 번뿐이다', body: body, cls: 'starter', locked: true,
     onMount: function (ov) {
@@ -119,9 +119,9 @@ function showIntro(app) {
   const G = app.G;
   const body = '<div class="help" style="line-height:1.7">' +
     '<div>1. <b>탑의 문</b>을 눌러 1층에 출격한다. 층은 맵이고, 부대는 스스로 걷는다.</div>' +
-    '<div>2. 적과 조우하면 <b>2×3 교전</b>으로 붙는다. 영웅이 스스로 판단하고, 마스터는 간섭력으로만 개입한다.</div>' +
+    '<div>2. 적과 조우하면 <b>2×3 교전</b>으로 붙는다. 영웅이 스스로 판단하고, 마스터는 마력으로만 개입한다.</div>' +
     '<div>3. <b>가방(👜)</b>에서 아이템을 꺼내 영웅에게 직접 건넨다. 재생석을 보여주면 그 층의 기억을 익힌다.</div>' +
-    '<div>4. 테레헨에게 <b>빛바랜 흑철 검집</b>을 건네 보라. 다른 영웅에게는 평범한 잡템이다.</div></div>' +
+    '<div>4. 같은 기록도 적성에 따라 교재가 되거나 재난이 된다. 보여줄 자를 고르라.</div></div>' +
     '<div class="card gold" style="margin-top:8px"><b>오늘의 목표</b><div class="small muted">1층을 클리어하고 성역 Lv를 올린다. 소환 재화는 희소하다 — 한 번이 사건이다.</div></div>';
   openSheet({
     title: '성역에 도착했다', sub: '가로 16:9 · 마스터의 손은 세 곳에만 닿는다',

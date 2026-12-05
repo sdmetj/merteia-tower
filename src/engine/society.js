@@ -5,6 +5,7 @@ import { JOBS } from '../data/jobs.js';
 import { LAWS } from '../data/traits.js';
 import { rng } from './prng.js';
 import { log, removeHero, aliveHeroes } from './state.js';
+import { iGa, eulReul } from './josa.js';
 
 const FACTION_NAMES = {
   hot: ['붉은 무리', '들불의 패거리', '검은 낙인'],
@@ -38,7 +39,7 @@ export function formFactions(G, now) {
     });
   }
   G.sanctum.factions = factions;
-  if (factions.length) log(G, now, '대기실', '「' + factions[0].name + '」이(가) 생겼다. 리더는 ' + (G.heroes[factions[0].leader] ? G.heroes[factions[0].leader].name : '?') + '.');
+  if (factions.length) log(G, now, '대기실', '「' + factions[0].name + '」가 생겼다. 리더는 ' + (G.heroes[factions[0].leader] ? G.heroes[factions[0].leader].name : '?') + '.');
   return factions;
 }
 
@@ -82,14 +83,14 @@ export function socialEvent(G, now) {
     G.stats.spars++;
     if (winner.combatExp > 40 && Math.floor(winner.combatExp / 60) > Object.keys(winner.traits || {}).length && Object.keys(winner.traits).length < 3) {
       winner.traits.t_duelist = 1;
-      events.push(winner.name + '이(가) 「대련의 기질」에 눈떴다.');
+      events.push(iGa(winner.name) + ' 「대련의 기질」에 눈떴다.');
     }
-    events.unshift('대련 — ' + winner.name + '이(가) ' + loser.name + '을(를) 눌렀다. ' + toneLine(loser, 'spar'));
+    events.unshift('대련 — ' + iGa(winner.name) + ' ' + eulReul(loser.name) + ' 눌렀다. ' + toneLine(loser, 'spar'));
   } else if (roll < (strict ? 0.55 : 0.58)) {
     // 갈등
     a.trust = Math.max(0, a.trust - 3); b.trust = Math.max(0, b.trust - 3);
     a.morale = Math.max(0, a.morale - 4); b.morale = Math.max(0, b.morale - 4);
-    events.push('말다툼 — ' + a.name + '과 ' + b.name + '이(가) 부딪혔다. ' + toneLine(a, 'conflict'));
+    events.push('말다툼 — ' + a.name + '과 ' + iGa(b.name) + ' 부딪혔다. ' + toneLine(a, 'conflict'));
   } else if (roll < (loose ? 0.72 : 0.66)) {
     // 사적 결투 (예고된 확률)
     G.stats.duels++;
@@ -98,7 +99,7 @@ export function socialEvent(G, now) {
     const winner = loser.id === a.id ? b : a;
     events.push('사적 결투 — ' + winner.name + '과 ' + loser.name + '. 죽음 가능성 4%가 굴려졌다.');
     if (death) {
-      events.push(loser.name + '이(가) 대기실에서 숨졌다. 영구 소멸.');
+      events.push(iGa(loser.name) + ' 대기실에서 숨졌다. 영구 소멸.');
       removeHero(G, loser.id, 'duel', now, '대기실');
       G.sanctum.fear = Math.min(100, G.sanctum.fear + 10);
       G.sanctum.mourningUntil = now + SOCIETY.mourningDays * 86400000;
@@ -117,12 +118,12 @@ export function socialEvent(G, now) {
       if (outsider) victim = outsider;
     }
     const death = rng(G.seed, 'lynch' + now)() < SOCIETY.lynchDeath * (strict ? 0.4 : 1);
-    events.push('텃세 — ' + victim.name + '이(가) 무리에 둘러싸였다. 죽음 가능성 3%.');
+    events.push('텃세 — ' + iGa(victim.name) + ' 무리에 둘러싸였다. 죽음 가능성 3%.');
     if (death) {
       removeHero(G, victim.id, 'lynch', now, '숙소');
       G.sanctum.fear = Math.min(100, G.sanctum.fear + 8);
       G.sanctum.mourningUntil = now + SOCIETY.mourningDays * 86400000;
-      events.push(victim.name + '이(가) 숙소에서 숨졌다.');
+      events.push(iGa(victim.name) + ' 숙소에서 숨졌다.');
     } else {
       victim.fear = Math.min(100, victim.fear + 8);
       victim.trust = Math.max(0, victim.trust - 6);
@@ -136,7 +137,7 @@ export function socialEvent(G, now) {
     const fams = ['sword', 'bow', 'magic', 'heal', 'command', 'craft'];
     let target = null;
     for (let i = 0; i < fams.length; i++) if (h.apt && h.apt[fams[i]] >= 3 && fams[i] !== job.family) target = fams[i];
-    const line = target ? h.name + '이(가) "' + (target === 'heal' ? '저, 사람을 살릴 수 있을까요' : target === 'command' ? '제가 부대를 맡아도 될까요' : '다른 길을 걷고 싶어요') + '"라고 청했다.' : h.name + '이(가) 다음 출격에 후열을 원한다고 말했다.';
+    const line = target ? iGa(h.name) + ' "' + (target === 'heal' ? '저, 사람을 살릴 수 있을까요' : target === 'command' ? '제가 부대를 맡아도 될까요' : '다른 길을 걷고 싶어요') + '"라고 청했다.' : iGa(h.name) + ' 다음 출격에 후열을 원한다고 말했다.';
     events.push('청원 — ' + line);
     h.lastEvent = 'petition';
   }
@@ -159,12 +160,12 @@ export function purge(G, targetId, now) {
     const h = G.heroes[G.order[i]];
     h.trust = Math.max(0, h.trust - 4);
     h.resolve = Math.max(0, h.resolve - 5);
-    h.mind.push({ kind: 'purge_witness', text: name + '이(가) 제단에 바쳐졌다.', at: now, salience: 95 });
+    h.mind.push({ kind: 'purge_witness', text: iGa(name) + ' 제단에 바쳐졌다.', at: now, salience: 95 });
     if (h.mind.length > 12) h.mind.shift();
     if (G.sanctum.fear >= 60 && h.trust <= 30) h.betrayal = true;
   }
   G.stats.purges++;
-  let text = name + '이(가) 사라졌다. 대기실이 조용해졌다. 공포 +' + SOCIETY.purgeFear + '.';
+  let text = iGa(name) + ' 사라졌다. 대기실이 조용해졌다. 공포 +' + SOCIETY.purgeFear + '.';
   if (G.sanctum.purgeCount >= 3) text += ' 세 번째다. 누군가 마스터를 다르게 보기 시작했다.';
   log(G, now, '합성제단', text);
   return { ok: true, text: text };
@@ -188,7 +189,7 @@ export function appointSubmaster(G, heroId, now) {
   G.sanctum.law = law;
   h.trust = Math.min(100, h.trust + 4);
   log(G, now, '서브마스터의 방', h.name + '을(를) 서브마스터로 앉혔다. 자치 법은 「' + LAWS[law].name + '」.');
-  return { ok: true, text: h.name + '이(가) 서브마스터가 되었다. ' + LAWS[law].desc };
+  return { ok: true, text: iGa(h.name) + ' 서브마스터가 되었다. ' + LAWS[law].desc };
 }
 
 export function dismissSubmaster(G, now) {

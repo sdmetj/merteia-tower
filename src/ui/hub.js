@@ -160,7 +160,7 @@ function openTower(app) {
       '<div class="kv"><span>제한 시간</span><b>' + FLOOR_MAP[maxOpen].timeLimit + '초</b></div>' +
       '<div class="kv"><span>지형</span><b>' + (FLOOR_MAP[maxOpen].terrains || []).map(function (t) { return TERRAIN[t] ? TERRAIN[t].name : t; }).join(' · ') + '</b></div>' +
       '<div class="help" style="margin-top:6px">배운 것: ' + esc(FLOOR_MAP[maxOpen].learn || '—') + '</div>' +
-      '</div><h3>지시</h3><div class="help">출격 전 편성에서 전열·후열과 부대장을 정한다. 전투 중에는 간섭력으로만 개입한다.</div>' +
+      '</div><h3>지시</h3><div class="help">출격 전 편성에서 전열·후열과 부대장을 정한다. 전투 중에는 마력으로만 개입한다.</div>' +
       '</div></div>',
     foot: '<button class="btn ghost" data-x="party">편성</button><button class="btn primary grow" data-x="go">' + maxOpen + '층 출격</button>',
     onMount: function (ov) {
@@ -197,7 +197,7 @@ function openTraining(app) {
     title: '훈련소', sub: '훈련으로 경험을 쌓고, 적성 감정으로 숨은 재능을 읽는다.',
     body: '<div class="row between" style="margin-bottom:6px"><span class="small">미감정 ' + unknown.length + '명</span><button class="btn sm primary" data-t="train">부대 훈련 (금 60)</button></div>' +
       '<div class="list">' + list.map(function (h) {
-        const t = h.talentKnown ? h.talent : '?';
+        const t = h.talentKnown ? (h.fakeGrade || h.talent) : '?';
         return '<div class="li"><div class="ic">' + (h.talentKnown ? '✦' : '?') + '</div><div class="tx"><b>' + esc(h.name) + '</b> <span class="tiny muted">Lv ' + h.level + ' · ' + esc(JOBS[h.job.id].name) + '</span><small>재능 ' + t + ' · 주적성 ' + mainFam(h) + '</small></div>' +
           (h.talentKnown ? '<span class="tiny muted">감정 완료</span>' : '<button class="btn sm" data-ap="' + h.id + '">감정 (금 ' + (h.talent === 'S' || h.talent === 'EX' ? 800 : 200) + ')</button>') + '</div>';
       }).join('') + '</div>',
@@ -236,7 +236,7 @@ function openForge(app) {
     title: '대장간 · 상점', sub: '게임 재화만 쓴다. 현질 없음.',
     body: '<div class="itemgrid">' + items.map(function (id) {
       const it = ITEMS[id];
-      return '<div class="item"><div class="ic">' + it.icon + '</div><div class="nm">' + esc(it.name) + '</div><div class="q">' + fmt(it.price) + '금</div><div class="d">' + esc(it.desc) + '</div>' +
+      return '<div class="item"><div class="ic"><img src="' + it.icon + '" alt=""></div><div class="nm">' + esc(it.name) + '</div><div class="q">' + fmt(it.price) + '금</div><div class="d">' + esc(it.desc) + '</div>' +
         '<button class="btn sm" data-buy="' + id + '">구매</button></div>';
     }).join('') + '</div>',
     onMount: function (ov) {
@@ -254,7 +254,7 @@ function openTactics(app) {
       return '<button class="card ' + (G.sanctum.regime === id ? 'gold' : '') + '" data-r="' + id + '" style="text-align:left"><b>' + r.name + '</b><div class="tiny muted" style="margin-top:4px">' + esc(r.desc) + '</div>' +
         '<div class="tiny" style="margin-top:4px">사망 ' + Math.round(({ strict: 0.25, balanced: 0.08, loose: 0.20 })[id] * 100) + '% · 후퇴 ' + ({ strict: '낮음', balanced: '높음', loose: '없음' })[id] + '</div></button>';
     }).join('') + '</div>' +
-      '<h3>부대 지시</h3><div class="help">출격 전 편성에서 전열·후열을 정한다. 전투 중 지시 변경은 간섭력 15.</div>' +
+      '<h3>부대 지시</h3><div class="help">출격 전 편성에서 전열·후열을 정한다. 전투 중 지시 변경은 마력 15.</div>' +
       '<h3>상영 기조</h3><div class="row" style="flex-wrap:wrap">' + Object.keys(SCREENING).map(function (k) {
         return '<button class="pill' + (G.sanctum.screening === k ? ' on' : '') + '" data-s="' + k + '">' + SCREENING[k].name + '</button>';
       }).join('') + '</div>',

@@ -50,7 +50,8 @@ export function renderPolitics(app, root) {
         (subs ? '<div class="card gold"><div class="row between"><b>' + esc(subs.name) + '</b><span class="tag g">' + (LAWS[s.submaster.law] ? LAWS[s.submaster.law].name : '') + '</span></div>' +
           '<div class="tiny muted">' + (LAWS[s.submaster.law] ? LAWS[s.submaster.law].desc : '') + '</div>' +
           '<div class="kv" style="margin-top:4px"><span>충성</span><b>' + s.submaster.loyalty + '</b></div></div>'
-          : '<div class="help">성역 Lv5에 서브마스터의 방이 열린다. (현재 Lv' + s.lv + ')</div>') +
+          : (s.lv < 5 ? '<div class="help">성역 Lv5에 서브마스터의 방이 열린다. (현재 Lv' + s.lv + ')</div>'
+            : '<div class="help">아직 서브마스터를 앉히지 않았다. 신뢰 50 이상의 영웅이 후보다.</div>')) +
         '<div class="row" style="margin-top:5px"><button class="btn sm" data-sub="1">서브마스터의 방</button></div>' +
         '<h3>재판 기록</h3>' + (s.rulings && s.rulings.length ? s.rulings.slice(0, 5).map(function (r) { return '<div class="journal-entry">' + esc(r.text) + '</div>'; }).join('') : '<div class="empty-note">아직 재판이 없다.</div>') +
         '<h3>추모</h3>' + (G.memorial.length ? G.memorial.slice(-4).reverse().map(function (m) { return '<div class="journal-entry">' + esc(m.name) + ' — ' + esc(m.where || '') + '</div>'; }).join('') : '<div class="tiny muted">아직 이름이 없다.</div>') +

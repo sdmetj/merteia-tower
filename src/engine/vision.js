@@ -3,6 +3,7 @@ import { VISION, SCREENING, TEREHEN } from '../data/balance.js';
 import { JOBS } from '../data/jobs.js';
 import { log, makeStone } from './state.js';
 import { bestInsight } from './mapgen.js';
+import { iGa, josaSuffix } from './josa.js';
 
 export function recordVision(G, info) {
   if (!info || (!info.deaths || !info.deaths.length) && !info.firstClear) {
@@ -89,7 +90,7 @@ function applyEffect(G, h, stone, fit, mult, lines) {
     if (h.contamination >= 100) { h.status = 'tainted'; h.contamination = 100; }
   }
   if (stone.kind === 'relic' && stone.deaths && stone.deaths.length) {
-    h.mind.push({ kind: 'death_party', text: stone.deaths[0].name + '이(가) 쓰러지는 것을 봤다.', at: G.lastSeenAt, salience: 80, floor: stone.floor });
+    h.mind.push({ kind: 'death_party', text: iGa(stone.deaths[0].name) + ' 쓰러지는 것을 봤다.', at: G.lastSeenAt, salience: 80, floor: stone.floor });
     if (h.mind.length > 12) h.mind.shift();
   }
   if (lines) lines.push(h.name + ' — 통찰 ' + Math.max(1, lvl) + ', 공포 ' + fear + (base.care ? ', 신뢰 ' + base.care : ''));
@@ -107,8 +108,8 @@ export function manualScreen(G, stoneId, heroId) {
   stone.watched.push(h.id);
   G.stones = G.stones.filter(function (s) { return s.id !== stoneId; });
   G.lastSeenAt = G.lastSeenAt;
-  log(G, G.lastSeenAt, '기록의 방', h.name + '이(가) 「' + stone.title + '」을(를) 직접 봤다. ' + lines.join(' '));
-  return { ok: true, text: h.name + '이(가) 「' + stone.title + '」을(를) 봤다. ' + (lines[0] || ''), hero: h };
+  log(G, G.lastSeenAt, '기록의 방', iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 직접 봤다. ' + lines.join(' '));
+  return { ok: true, text: iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 봤다. ' + (lines[0] || ''), hero: h };
 }
 
 export function autoScreen(G, stone) {
@@ -129,7 +130,7 @@ export function autoScreen(G, stone) {
     }
   }
   G.sanctum.fear = Math.max(0, Math.min(100, G.sanctum.fear + Math.round(cfg.fear * 0.4)));
-  log(G, G.lastSeenAt, '기록의 방', '「' + stone.title + '」이(가) ' + cfg.name + '으로 재생됐다. ' + res.audience.length + '명이 봤다.');
+  log(G, G.lastSeenAt, '기록의 방', '「' + stone.title + '」가 ' + cfg.name + '으로 재생됐다. ' + res.audience.length + '명이 봤다.');
   return res;
 }
 

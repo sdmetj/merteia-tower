@@ -19,7 +19,7 @@ export const FLOORS = [
   { floor: 16, name: '골렘의 문', quest: 'exterminate', theme: 'dragon', budget: 5100, squads: 1, enemyCount: 2, boss: false, timeLimit: 200, terrains: ['narrow', 'highland', 'ruin'], learn: '물리 면역 1페이즈', intro: '거대한 골렘 둘이 문을 지킨다. 정예 부대 하나로 뚫어라.' },
   { floor: 17, name: '혼성 부대', quest: 'exterminate', theme: 'dragon', budget: 5800, squads: 2, enemyCount: 9, boss: false, timeLimit: 240, terrains: ['plain', 'mist', 'highland'], learn: '전방위 대응', intro: '용병과 해골, 버섯이 섞였다. 순서를 정하라.' },
   { floor: 18, name: '쌍둥이 기사', quest: 'capture', theme: 'dragon', budget: 6500, squads: 2, enemyCount: 6, boss: false, timeLimit: 240, terrains: ['narrow', 'shrine', 'ruin'], learn: '둘 중 하나가 힐을 한다', intro: '두 기사가 거점을 나눠 지킨다. 힐하는 쪽을 먼저 끊어라.' },
-  { floor: 19, name: '수호자', quest: 'exterminate', theme: 'dragon', budget: 7300, squads: 1, enemyCount: 3, boss: false, timeLimit: 230, terrains: ['highland', 'narrow', 'ruin'], learn: '간섭력 소모를 견뎌라', intro: '세 골렘이 길을 막는다. 간섭력을 아껴라.' },
+  { floor: 19, name: '수호자', quest: 'exterminate', theme: 'dragon', budget: 7300, squads: 1, enemyCount: 3, boss: false, timeLimit: 230, terrains: ['highland', 'narrow', 'ruin'], learn: '마력 소모를 견뎌라', intro: '세 골렘이 길을 막는다. 마력을 아껴라.' },
   { floor: 20, name: '흑철룡 카이라', quest: 'exterminate', theme: 'dragon', budget: 8200, squads: 1, enemyCount: 3, boss: true, timeLimit: 240, terrains: ['ruin', 'highland', 'mist'], learn: '브레스 전조를 읽어라', intro: '흑철룡 카이라. 브레스가 오기 전에 후열을 흩어라.' }
 ];
 

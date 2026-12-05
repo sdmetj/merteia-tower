@@ -79,9 +79,9 @@ export function sheetHero(h) {
       '<div class="art" style="position:absolute;inset:0;' + artBg(h.art) + ';background-size:cover;background-position:center 15%"></div>' +
     '</div><div class="grow">' +
       '<div class="row between"><div><b style="font-size:14px">' + esc(h.name) + '</b> <span class="stars">' + stars(h.starNow) + '</span></div>' +
-      '<span class="tag ' + (h.talentKnown ? (h.talent === 'EX' ? 'r' : h.talent === 'S' || h.talent === 'A' ? 'g' : '') : '') + '">재능 ' + (h.talentKnown ? h.talent : '?') + '</span></div>' +
+      '<span class="tag ' + (h.talentKnown ? ((h.fakeGrade || h.talent) === 'EX' ? 'r' : (h.fakeGrade || h.talent) === 'S' || (h.fakeGrade || h.talent) === 'A' ? 'g' : '') : '') + '">재능 ' + (h.talentKnown ? h.talent : '?') + '</span></div>' +
       '<div class="small muted">Lv ' + h.level + ' · ' + esc(h.jobName || '') + ' · ' + esc(h.title || '이름 없는 자') + '</div>' +
       '<div class="small">HP ' + h.hp + ' · 공 ' + h.atk + ' · 방 ' + h.def + ' · 마 ' + h.mag + ' · 속 ' + h.spd + '</div>' +
-      '<div class="tiny muted">적합도 ' + Math.round((h.fit || 1) * 100) + '% · BP ' + h.bp + '</div>' +
+      '<div class="tiny muted">적합도 ' + Math.round((h.fit || 1) * 100) + '% · 전투력 ' + h.bp + '</div>' +
     '</div></div>';
 }

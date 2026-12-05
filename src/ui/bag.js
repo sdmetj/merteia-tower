@@ -1,6 +1,6 @@
 // 가방 — 아이템·재생석·장비를 꺼내 영웅에게 직접 건넨다.
 import { ITEMS } from '../data/items.js';
-import { VISION, TEREHEN } from '../data/balance.js';
+import { VISION } from '../data/balance.js';
 import { JOBS } from '../data/jobs.js';
 import { esc, fmt, openSheet, closeSheet, artBg, toast, stars } from './dom.js';
 import { openStoneTarget } from './visions.js';
@@ -48,8 +48,8 @@ function bagHtml(app) {
   } else {
     content = byTab.length ? '<div class="itemgrid">' + byTab.map(function (id) {
       const it = ITEMS[id];
-      return '<button class="item' + (it.kind === 'secret' ? ' secret' : '') + (app.bagItem === id ? ' sel' : '') + '" data-bi="' + id + '">' +
-        '<div class="row between"><span class="ic">' + it.icon + '</span><span class="q">×' + (G.items[id] || 0) + '</span></div>' +
+      return '<button class="item' + (app.bagItem === id ? ' sel' : '') + '" data-bi="' + id + '">' +
+        '<div class="row between"><span class="ic"><img src="' + it.icon + '" alt=""></span><span class="q">×' + (G.items[id] || 0) + '</span></div>' +
         '<div class="nm">' + esc(it.name) + '</div><div class="d">' + esc(it.use || it.desc) + '</div></button>';
     }).join('') + '</div>' : '<div class="empty-note">이 칸은 비어 있다.</div>';
   }
@@ -62,7 +62,7 @@ function bagHtml(app) {
       '<div class="small" style="margin-top:4px">' + (selStone.tags || []).map(function (t) { return '#' + t; }).join(' ') + '</div>' +
       '<button class="btn primary wide" style="margin-top:6px" data-target-stone="1">영웅에게 보여주기</button></div>';
   } else if (selItem) {
-    detail = '<div class="card gold"><b>' + selItem.icon + ' ' + esc(selItem.name) + '</b><div class="small muted" style="margin-top:3px">' + esc(selItem.desc) + '</div>' +
+    detail = '<div class="card gold"><b><img class="dicon" src="' + selItem.icon + '" alt=""> ' + esc(selItem.name) + '</b><div class="small muted" style="margin-top:3px">' + esc(selItem.desc) + '</div>' +
       '<div class="tiny gold" style="margin-top:4px">' + esc(selItem.use || '') + '</div>' +
       '<button class="btn primary wide" style="margin-top:6px" data-target-item="' + selItem.id + '">' + targetVerb(selItem) + '</button></div>';
   }
@@ -120,17 +120,16 @@ function openItemTarget(app, itemId) {
   const it = ITEMS[itemId];
   if (!it) return;
   const list = G.order.map(function (id) { return G.heroes[id]; }).filter(function (h) { return h && h.status !== 'dead'; });
-  const body = '<div class="help">' + (it.id === 'it_hilts' ? '평범해 보이는 검집. 누구에게 줄지 고르라. 대부분에게는 아무 일도 일어나지 않는다.' : it.kind === 'stone' ? '승급 의식은 레벨 상한에 도달한 영웅에게만 열린다.' : '대상 영웅을 고르라.') + '</div>' +
+  const body = '<div class="help">' + (it.kind === 'stone' ? '승급 의식은 레벨 상한에 도달한 영웅에게만 열린다.' : '대상 영웅을 고르라.') + '</div>' +
     '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:6px">' +
     list.map(function (h) {
       const st = heroStats(G, h, {});
       const note = it.kind === 'stone' ? (h.level >= statCap(h.starNow) ? '승급 가능' : 'Lv ' + h.level + '/' + statCap(h.starNow)) : it.kind === 'gear' ? '공 ' + st.atk + ' · 마 ' + st.mag : '신뢰 ' + h.trust;
-      const special = it.id === 'it_hilts' && h.id === TEREHEN.id && !h.secretAwakened ? ' · 무언가 반응한다' : '';
-      return '<button class="item" data-ih="' + h.id + '"><div class="row between"><span class="nm">' + esc(h.name) + (h.secretAwakened ? ' ✝' : '') + '</span><span class="tiny gold">' + esc(st.jobName) + '</span></div>' +
-        '<div class="d">' + esc(note) + special + '</div></button>';
+      return '<button class="item" data-ih="' + h.id + '"><div class="row between"><span class="nm">' + esc(h.name) + '</span><span class="tiny gold">' + esc(st.jobName) + '</span></div>' +
+        '<div class="d">' + esc(note) + '</div></button>';
     }).join('') + '</div>';
   openSheet({
-    title: it.icon + ' ' + it.name, sub: '대상 영웅 선택',
+    title: it.name, sub: '대상 영웅 선택',
     body: body,
     onMount: function (ov) {
       ov.querySelectorAll('[data-ih]').forEach(function (b) {

@@ -41,7 +41,7 @@ export function createApp(G, opts) {
       else if (e.kind === 'terchen:awaken') showAwaken(app, p);
       else if (e.kind === 'appraise:done') showAppraise(app, p);
       else if (e.kind === 'promote:ok' || e.kind === 'promote:fail') { toast(p.text, e.kind === 'promote:fail'); }
-      else if (e.kind === 'hero:death') toast(p.name + '이(가) 돌아오지 못했다.', true);
+      else if (e.kind === 'hero:death') toast(p.name + ' 돌아오지 못했다.', true);
       else if (e.kind === 'trait') toast(p.text || (p.name + ' — 「' + p.traitName + '」 각성'));
       else if (e.kind === 'map:start') { go('map'); }
       else if (e.kind === 'map:encounter') { openClash(app, p.patrol); }
@@ -121,7 +121,7 @@ export function createApp(G, opts) {
 }
 
 export function showAwaken(app, p) {
-  showCine('빛바랜 흑철 검집', '검집 안쪽에서 작은 십자가 빛났다.\n' + p.name + '의 눈동자에 같은 모양이 떠올랐다.\n\n숨겨진 재능이 개화했다 — 「' + p.title + '」\n성장 기울기가 규격 외(EX)가 되었다.', '✝', function () {
+  showCine('빛바랜 흑철 검집', '검집 안쪽에서 작은 십자가 빛났다.\n' + p.name + '의 눈동자에 같은 모양이 떠올랐다.\n\n숨겨진 재능이 개화했다 — 「' + p.title + '」\n성장의 그릇이 이변(EX)으로 열렸다.', '✝', function () {
     app.G.lastSeenAt = app.G.lastSeenAt;
     app.refresh();
     openHero(app, p.heroId);
@@ -163,7 +163,7 @@ function showMapResult(app, p) {
   const body = '<div class="card ' + (win ? 'gold' : '') + '">' +
     '<h2 style="margin-bottom:4px">' + (map ? map.floor + '층 「' + esc(map.name) + '」' : '') + '</h2>' +
     '<div class="small">' + (win ? '부대가 돌아왔다. ' : '부대가 물러났다. ') + '</div>' +
-    '<div class="kv"><span>금</span><b>+' + fmt(p.gold) + '</b></div>' +
+    '<h3>전리품</h3><div class="kv"><span>금</span><b>+' + fmt(p.gold) + '</b></div>' +
     (p.frag ? '<div class="kv"><span>뫼비우스 파편</span><b>+' + p.frag + '</b></div>' : '') +
     (p.extra ? '<div class="small gold" style="margin-top:5px">' + esc(p.extra) + '</div>' : '') +
     '</div>' +
@@ -194,7 +194,7 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'beta.9.14 · ' + G.dataVersion,
+    title: '설정', sub: 'v4.0.0 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +

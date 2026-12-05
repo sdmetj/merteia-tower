@@ -15,7 +15,7 @@ export function renderMap(app, root) {
     '<div class="mapui">' +
       '<div class="mtop"><b>' + map.floor + '층 · ' + esc(map.name) + '</b><span class="obj">' + esc(mapHud(G)) + '</span>' +
         '<span class="timer" id="mtimer">0:00</span><span class="tiny muted" id="mspeed">1×</span>' +
-        '<span class="grow"></span><span class="tiny muted" id="mif">간섭 ' + Math.round(G.master.interference) + '</span></div>' +
+        '<span class="grow"></span><span class="tiny muted" id="mif">마력 ' + Math.round(G.master.interference) + '</span></div>' +
       '<div class="mbot">' +
         '<button class="btn sm" data-m="route">경로</button>' +
         '<button class="btn sm" data-m="priority">목표</button>' +
@@ -93,7 +93,7 @@ export function renderMap(app, root) {
     const mn = document.querySelector('.mtop .obj');
     if (mn) mn.textContent = mapHud(G);
     const mi = document.getElementById('mif');
-    if (mi) mi.textContent = '간섭 ' + Math.round(G.master.interference);
+    if (mi) mi.textContent = '마력 ' + Math.round(G.master.interference);
   }, 500);
 }
 
@@ -107,6 +107,16 @@ function partyHp(G) {
 function clock(s) {
   const m = Math.floor(s / 60), ss = Math.floor(s % 60);
   return m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+
+// ── 교전 ─────────────────────────────────────────────
+const FX_LABEL = { slash: '참격', arrow: '사격', fire: '화염', frost: '빙결', bolt: '번개', hex: '저주', quake: '강타', holy: '성광', heal: '치유', ring: '고무', shield: '방패' };
+
+function bgFor(G) {
+  const d = (G.map && G.map.floorsDef) || {};
+  const theme = d.theme || 'ash';
+  if (theme === 'ruin' || theme === 'deep' || theme === 'dragon') return 'assets/battle/bg_hall.png';
+  return 'assets/battle/bg_field.png';
 }
 
 export function openClash(app, patrolId) {
@@ -124,19 +134,24 @@ export function openClash(app, patrolId) {
   const scr = document.createElement('div');
   scr.className = 'clash';
   scr.innerHTML =
-    '<div class="top"><b>' + G.map.floor + '층 · 교전</b><span id="cround">라운드 1</span><span class="grow"></span>' +
-      '<div class="init" id="cinit"></div><span id="cspeed" class="tiny muted">1×</span></div>' +
-    '<div class="field">' +
-      '<div class="side enemy" id="cenemy"></div>' +
-      '<div class="vsline">— 조우 —</div>' +
-      '<div class="side ally" id="cally"></div>' +
+    '<div class="top"><b>' + G.map.floor + '층 · 교전</b><span id="cround">라운드 1</span>' +
+      '<div class="init" id="cinit"></div><span class="grow"></span><span id="cspeed" class="tiny muted">1×</span></div>' +
+    '<div class="field" id="cfield" style="background-image:linear-gradient(180deg,rgba(8,12,18,0.20),rgba(8,12,18,0.05) 40%,rgba(8,12,18,0.55)),url(' + bgFor(G) + ')">' +
+      '<div class="sunrays"></div>' +
+      '<div class="banner" id="cbanner"></div>' +
+      '<div class="side enemy" id="cenemy"><span class="side-tag">적 부대</span></div>' +
+      '<div class="vsline"><i></i><span>조우</span><i></i></div>' +
+      '<div class="side ally" id="cally"><span class="side-tag">내 부대</span></div>' +
+      '<div class="fx" id="cfx"></div>' +
+      '<div class="feed" id="cfeed"></div>' +
     '</div>' +
     '<div class="bottom">' +
-      '<button class="btn sm" data-ci="supply">보급 25</button>' +
-      '<button class="btn sm" data-ci="cheer">사기 20</button>' +
-      '<button class="btn sm" data-ci="rally">집결 15</button>' +
-      '<button class="btn sm danger" data-ci="retreat">후퇴 30</button>' +
-      '<span class="logline" id="clog">' + esc(B.log[0].text) + '</span>' +
+      '<button class="btn sm icbtn" data-ci="supply">보급 <b>25</b></button>' +
+      '<button class="btn sm icbtn" data-ci="cheer">사기 <b>20</b></button>' +
+      '<button class="btn sm icbtn" data-ci="rally">집결 <b>15</b></button>' +
+      '<button class="btn sm danger" data-ci="retreat">후퇴 <b>30</b></button>' +
+      '<span class="grow"></span>' +
+      '<span class="mana-num" id="cmana">마력 ' + Math.round(G.master.interference) + '</span>' +
       '<button class="btn sm" data-csp="1">2×</button>' +
     '</div>';
   root.appendChild(scr);
@@ -148,16 +163,19 @@ export function openClash(app, patrolId) {
   renderSide(scr.querySelector('#cally'), B.allies, els, 'ally');
   renderSide(scr.querySelector('#cenemy'), B.enemies, els, 'enemy');
   renderInit(scr, B);
+  addFeed(scr, '교전 시작 — ' + B.allies.length + ' 대 ' + B.enemies.length, 'sys');
 
   scr.querySelectorAll('[data-ci]').forEach(function (b) {
     b.onclick = function () {
       const kind = b.getAttribute('data-ci');
       const cost = { supply: 25, cheer: 20, rally: 15, retreat: 30 }[kind];
-      if ((G.master.interference || 0) < cost) { toast('간섭력이 부족하다.', true); return; }
+      if ((G.master.interference || 0) < cost) { toast('마력이 부족하다.', true); return; }
       const r = intervene(B, kind);
       if (!r) return;
       G.master.interference -= cost;
-      logLine(scr, r.text);
+      const mn = scr.querySelector('#cmana');
+      if (mn) mn.textContent = '마력 ' + Math.round(G.master.interference);
+      addFeed(scr, r.text, r.kind === 'heal' ? 'heal' : 'buff');
       if (kind === 'retreat') endClash(app, B, patrolId, scr);
       renderUnits(els, B);
     };
@@ -175,12 +193,16 @@ function renderSide(container, units, els, side) {
   const groups = { back: back, front: front };
   for (let r = 0; r < rows.length; r++) {
     const key = rows[r];
-    const units = groups[key];
-    if (!units.length) continue;
+    const list = groups[key];
+    if (!list.length) continue;
     const line = document.createElement('div');
-    line.className = 'line';
-    units.forEach(function (u) { line.appendChild(unitEl(u, els, side)); });
-    for (let i = units.length; i < 3; i++) line.appendChild(emptySlot());
+    line.className = 'line ' + key + ' ' + side;
+    const lab = document.createElement('span');
+    lab.className = 'rowlab';
+    lab.textContent = key === 'front' ? '전열' : '후열';
+    line.appendChild(lab);
+    list.forEach(function (u) { line.appendChild(unitEl(u, els, side)); });
+    for (let i = list.length; i < 3; i++) line.appendChild(emptySlot());
     container.appendChild(line);
   }
 }
@@ -188,18 +210,19 @@ function renderSide(container, units, els, side) {
 function emptySlot() {
   const d = document.createElement('div');
   d.className = 'unit empty';
-  d.innerHTML = '<div class="nm" style="opacity:.3">—</div>';
+  d.innerHTML = '<span class="eslot"></span>';
   return d;
 }
 
 function unitEl(u, els, side) {
   const d = document.createElement('div');
-  d.className = 'unit ' + side;
+  d.className = 'unit ' + side + ' ' + u.row;
   const art = side === 'enemy' ? (u.art ? 'assets/' + u.art + '.webp' : '') : 'assets/chars/' + u.art + '.webp';
-  d.innerHTML = '<div class="art" style="background-image:url(\'' + art + '\');background-size:cover;background-position:center 12%"></div>' +
+  d.innerHTML = '<i class="pad"></i>' +
+    '<div class="card"><div class="art" style="background-image:url(\'' + art + '\')"></div>' +
     '<div class="shade"></div><div class="nm">' + esc(u.name) + '</div>' +
-    '<div class="ap">' + '●'.repeat(Math.max(0, u.ap || 0)) + '</div>' +
-    '<div class="hp"><b style="width:100%"></b></div>';
+    '<div class="hp"><b style="width:100%"></b><span class="hpt"></span></div>' +
+    '<div class="ap">' + '●'.repeat(Math.max(0, u.ap || 0)) + '</div></div>';
   els[u.uid] = d;
   return d;
 }
@@ -213,6 +236,8 @@ function renderUnits(els, B) {
     d.classList.toggle('down', !u.alive || u.retreated);
     const hp = d.querySelector('.hp b');
     if (hp) hp.style.width = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100)) + '%';
+    const hpt = d.querySelector('.hpt');
+    if (hpt) hpt.textContent = Math.max(0, Math.round((u.hp / u.maxHp) * 100)) + '%';
     const ap = d.querySelector('.ap');
     if (ap) ap.textContent = '●'.repeat(Math.max(0, u.ap || 0));
   }
@@ -221,56 +246,127 @@ function renderUnits(els, B) {
 function renderInit(scr, B) {
   const all = B.allies.concat(B.enemies).filter(function (u) { return u.alive && !u.retreated; }).sort(function (a, b) { return b.spd - a.spd; }).slice(0, 8);
   const box = scr.querySelector('#cinit');
-  box.innerHTML = all.map(function (u) { return '<span class="' + (u.side === 'ally' ? 'a' : 'e') + '"></span>'; }).join('');
+  box.innerHTML = all.map(function (u, i) { return '<span class="' + (u.side === 'ally' ? 'a' : 'e') + '" title="' + esc(u.name) + '">' + (i + 1) + '</span>'; }).join('');
 }
 
-function logLine(scr, text) {
-  const el = scr.querySelector('#clog');
-  if (el) el.textContent = text;
+function addFeed(scr, text, cls) {
+  const box = scr.querySelector('#cfeed');
+  if (!box || !text) return;
+  const row = document.createElement('div');
+  row.className = 'fe ' + (cls || '');
+  row.textContent = text;
+  box.appendChild(row);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+}
+
+function banner(scr, text, cls, ms) {
+  const el = scr.querySelector('#cbanner');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'banner on ' + (cls || '');
+  clearTimeout(el.__t);
+  el.__t = setTimeout(function () { el.className = 'banner'; }, ms || 1100);
 }
 
 function playRounds(app, B, patrolId, scr, els, speed, delay) {
   if (!document.body.contains(scr)) return;
-  if (B.done) { setTimeout(function () { endClash(app, B, patrolId, scr); }, 650); return; }
+  if (B.done) { setTimeout(function () { endClash(app, B, patrolId, scr); }, 800); return; }
   setTimeout(function () {
     if (!document.body.contains(scr)) return;
     const events = stepClash(B);
     scr.querySelector('#cround').textContent = '라운드 ' + B.round;
+    renderInit(scr, B);
     let i = 0;
     const step = function () {
       if (!document.body.contains(scr)) return;
       if (i >= events.length) {
         renderUnits(els, B);
-        renderInit(scr, B);
-        playRounds(app, B, patrolId, scr, els, speed, 520);
+        playRounds(app, B, patrolId, scr, els, speed, 560 / speed);
         return;
       }
       const e = events[i++];
       renderEvent(scr, els, B, e);
-      setTimeout(step, Math.max(50, 240 / speed));
+      setTimeout(step, Math.max(70, 320 / speed));
     };
     step();
   }, delay || 650);
 }
 
+function fxProjectile(scr, els, e, fx) {
+  const field = scr.querySelector('#cfield');
+  const layer = scr.querySelector('#cfx');
+  if (!field || !layer) return;
+  const fromEl = els[e.actorId], toEl = els[e.targetId];
+  if (!fromEl || !toEl) return;
+  const fr = field.getBoundingClientRect();
+  const a = fromEl.getBoundingClientRect();
+  const b = toEl.getBoundingClientRect();
+  const x1 = a.left - fr.left + a.width / 2, y1 = a.top - fr.top + a.height / 2;
+  const x2 = b.left - fr.left + b.width / 2, y2 = b.top - fr.top + b.height / 2;
+  const kind = fx || 'slash';
+  if (kind === 'heal' || kind === 'holy' || kind === 'ring' || kind === 'shield') {
+    const spark = document.createElement('i');
+    spark.className = 'proj fx-' + kind + ' at';
+    spark.style.left = x2 + 'px'; spark.style.top = y2 + 'px';
+    layer.appendChild(spark);
+    setTimeout(function () { spark.remove(); }, 620);
+    return;
+  }
+  const p = document.createElement('i');
+  p.className = 'proj fx-' + kind;
+  p.style.left = x1 + 'px'; p.style.top = y1 + 'px';
+  const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  if (kind === 'arrow') p.style.transform = 'rotate(' + ang + 'deg)';
+  layer.appendChild(p);
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      p.classList.add('go');
+      p.style.transform = (kind === 'arrow' ? 'rotate(' + ang + 'deg) ' : '') + 'translate(' + (x2 - x1) + 'px,' + (y2 - y1) + 'px)';
+    });
+  });
+  setTimeout(function () {
+    const burst = document.createElement('i');
+    burst.className = 'burst fx-' + kind;
+    burst.style.left = x2 + 'px'; burst.style.top = y2 + 'px';
+    layer.appendChild(burst);
+    setTimeout(function () { burst.remove(); }, 420);
+    p.remove();
+  }, 210);
+}
+
 function renderEvent(scr, els, B, e) {
   if (e.kind === 'act') {
     const d = els[e.actorId];
-    if (d) { d.classList.add('act'); setTimeout(function () { d.classList.remove('act'); }, 260); }
+    if (d) {
+      d.classList.add('act');
+      d.classList.add(e.side === 'ally' ? 'lunge-a' : 'lunge-e');
+      setTimeout(function () { d.classList.remove('act', 'lunge-a', 'lunge-e'); }, 340);
+    }
+    banner(scr, (e.side === 'ally' ? '' : '적 · ') + e.actor + ' — ' + (e.skill || '공격'), e.side);
+    addFeed(scr, e.actor + ' · ' + (e.skill || '공격'), e.side === 'ally' ? 'ally' : 'enemy');
+    if (e.note) addFeed(scr, '“' + e.note + '”', 'note');
   }
   if (e.kind === 'dmg') {
     const d = els[e.targetId];
+    const from = els[e.actorId];
+    const fx = e.fx || (String(e.skill || '').indexOf('사격') >= 0 ? 'arrow' : 'slash');
+    if (from && d && e.actorId !== e.targetId) fxProjectile(scr, els, e, fx);
     if (d) {
-      d.classList.add('hit');
-      const pop = document.createElement('div');
-      pop.className = 'pop';
-      pop.textContent = (e.crit ? '✸' : '') + e.dmg;
-      d.appendChild(pop);
-      setTimeout(function () { d.classList.remove('hit'); pop.remove(); }, 420);
-      const hp = d.querySelector('.hp b');
-      if (hp) hp.style.width = Math.max(0, Math.min(100, (e.hpAfter / e.maxHp) * 100)) + '%';
+      setTimeout(function () {
+        d.classList.add('hit');
+        if (e.crit) d.classList.add('crit');
+        const pop = document.createElement('div');
+        pop.className = 'pop' + (e.crit ? ' crit' : '');
+        pop.textContent = (e.crit ? '✸ ' : '') + e.dmg;
+        d.appendChild(pop);
+        setTimeout(function () { d.classList.remove('hit', 'crit'); pop.remove(); }, 520);
+        const hp = d.querySelector('.hp b');
+        if (hp) hp.style.width = Math.max(0, Math.min(100, (e.hpAfter / e.maxHp) * 100)) + '%';
+        const hpt = d.querySelector('.hpt');
+        if (hpt) hpt.textContent = Math.max(0, Math.round((e.hpAfter / e.maxHp) * 100)) + '%';
+      }, 170);
     }
-    logLine(scr, e.actor + ' → ' + e.target + ' · ' + e.dmg);
+    addFeed(scr, e.actor + ' → ' + e.target + ' · ' + (e.crit ? '치명타 ' : '') + e.dmg, e.crit ? 'crit' : (e.side === 'ally' ? 'enemy' : 'ally'));
   }
   if (e.kind === 'heal') {
     const d = els[e.targetId];
@@ -279,19 +375,23 @@ function renderEvent(scr, els, B, e) {
       pop.className = 'pop heal';
       pop.textContent = '+' + e.heal;
       d.appendChild(pop);
-      setTimeout(function () { pop.remove(); }, 420);
+      setTimeout(function () { pop.remove(); }, 520);
       const hp = d.querySelector('.hp b');
       if (hp) hp.style.width = Math.max(0, Math.min(100, (e.hpAfter / e.maxHp) * 100)) + '%';
+      const hpt = d.querySelector('.hpt');
+      if (hpt) hpt.textContent = Math.max(0, Math.round((e.hpAfter / e.maxHp) * 100)) + '%';
     }
-    logLine(scr, e.actor + ' → ' + e.target + ' · 회복 ' + e.heal);
+    addFeed(scr, e.actor + ' → ' + e.target + ' 치유 ' + e.heal, 'heal');
   }
   if (e.kind === 'down' || e.kind === 'retreat') {
     const d = els[e.actorId];
     if (d) d.classList.add('down');
-    logLine(scr, e.text);
+    addFeed(scr, e.text, e.kind === 'down' ? 'down' : 'retreat');
+    if (e.kind === 'retreat') banner(scr, e.name + ' 후퇴', 'retreat', 900);
   }
-  if (e.kind === 'note' || e.kind === 'buff') logLine(scr, e.text || '');
-  if (e.kind === 'end') logLine(scr, (e.result && e.result.text) || '');
+  if (e.kind === 'note') addFeed(scr, e.text || '', 'note');
+  if (e.kind === 'buff') addFeed(scr, e.text || '', 'buff');
+  if (e.kind === 'end') addFeed(scr, (e.result && e.result.text) || '', 'sys');
 }
 
 function battleNotes(B) {

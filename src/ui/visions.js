@@ -23,7 +23,7 @@ export function renderVisions(app, root) {
       '<div><div class="vgrid">' + (G.stones.length ? G.stones.slice().reverse().map(function (s) {
         const k = VISION.kinds[s.kind] || VISION.kinds.guide;
         return '<button class="vcard' + (sel && sel.id === s.id ? ' sel' : '') + '" data-v="' + s.id + '">' +
-          '<div class="k">' + k.name + ' · ' + s.floor + '층' + (s.auto ? ' · 자동' : '') + '</div>' +
+          '<div class="k"><img class="vic" src="assets/item/regen.webp" alt="">' + k.name + ' · ' + s.floor + '층' + (s.auto ? ' · 자동' : '') + '</div>' +
           '<div class="t">' + esc(s.title) + '</div>' +
           '<div class="g">' + (s.tags || []).slice(0, 3).map(function (t) { return '#' + t; }).join(' ') + (s.deaths && s.deaths.length ? ' · 사망 ' + s.deaths.length : '') + '</div>' +
           '</button>';
@@ -42,7 +42,7 @@ export function renderVisions(app, root) {
     if (!s) return;
     if (!confirm('이 재생석을 폐기할까? 되돌릴 수 없다.')) return;
     G.stones = G.stones.filter(function (x) { return x.id !== s.id; });
-    G.journal.unshift({ at: G.lastSeenAt, where: '기록의 방', text: '「' + s.title + '」을(를) 폐기했다. 한 줄만 남는다.' });
+    G.journal.unshift({ at: G.lastSeenAt, where: '기록의 방', text: '「' + s.title + '」 폐기. 한 줄만 남는다.' });
     app.visionSel = null;
     app.refresh();
     toast('폐기했다. 되돌릴 수 없다.');
