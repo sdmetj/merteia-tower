@@ -107,6 +107,9 @@ export function normalize(G) {
   G.progress.unlockSeen = G.progress.unlockSeen || [];
   G.progress.parties = G.progress.parties || [[], [], []];
   while (G.progress.parties.length < 3) G.progress.parties.push([]);
+  for (let i = 0; i < G.progress.parties.length; i++) {
+    G.progress.parties[i] = G.progress.parties[i].filter(function (id) { return !!G.heroes[id]; });
+  }
   G.progress.partyRow = G.progress.partyRow || [{}, {}, {}];
   while (G.progress.partyRow.length < 3) G.progress.partyRow.push({});
   G.progress.partyActive = G.progress.partyActive || 0;

@@ -449,31 +449,46 @@ function allyAct(S, u) {
   }
 }
 
+function spawnWaveGroup(S, wave, wi) {
+  let uid = 500 + wi * 20;
+  let slot = (typeof S.eSpawn === 'number') ? S.eSpawn : 3;
+  for (let k = 0; k < wave.list.length; k++) {
+    const base = ENEMIES[wave.list[k].id];
+    for (let n = 0; n < wave.list[k].n; n++) {
+      const st = enemyStats(S.floor, base, null);
+      const row = slot < 3 ? 'front' : 'back';
+      const p = place(slot % 3, 'enemy', row);
+      slot++;
+      S.units.push({
+        uid: uid++, side: 'enemy', name: st.name, job: 'enemy', role: st.role, art: st.art,
+        element: 'earth', level: S.floor, x: p.x, y: p.y, row: row, slot: slot - 1, critBonus: 0,
+        maxHp: st.hp, hp: st.hp, shield: 0, atk: st.atk, def: st.def, mag: st.mag, res: st.res,
+        spd: st.spd, range: st.range, move: 1, skill: st.skill, skillCd: 40, cd: 0, moveTimer: 0,
+        alive: true, buffAtk: 0, buffRange: 0, dmgTaken: 1, taunt: 0, slow: 0, dot: null, kills: 0
+      });
+      S.eSpawn = slot;
+    }
+  }
+  log(S, 'wave', '웨이브 ' + (wi + 1));
+}
+
 function spawnWaves(S) {
   if (!S.waves || S.waves.length === 0) return;
   const sec = Math.floor(S.tick / 10);
-  while (S.waveIndex < S.waves.length && S.waves[S.waveIndex].at <= sec) {
-    const wave = S.waves[S.waveIndex];
-    let uid = 500 + S.waveIndex * 20;
-    let slot = (typeof S.eSpawn === 'number') ? S.eSpawn : 3;
-    for (let k = 0; k < wave.list.length; k++) {
-      const base = ENEMIES[wave.list[k].id];
-      for (let n = 0; n < wave.list[k].n; n++) {
-        const st = enemyStats(S.floor, base, null);
-        const row = slot < 3 ? 'front' : 'back';
-        const p = place(slot % 3, 'enemy', row);
-        slot++;
-        S.units.push({
-          uid: uid++, side: 'enemy', name: st.name, job: 'enemy', role: st.role, art: st.art,
-          element: 'earth', level: S.floor, x: p.x, y: p.y, row: row, slot: slot - 1, critBonus: 0,
-          maxHp: st.hp, hp: st.hp, shield: 0, atk: st.atk, def: st.def, mag: st.mag, res: st.res,
-          spd: st.spd, range: st.range, move: 1, skill: st.skill, skillCd: 40, cd: 0, moveTimer: 0,
-          alive: true, buffAtk: 0, buffRange: 0, dmgTaken: 1, taunt: 0, slow: 0, dot: null, kills: 0
-        });
-        S.eSpawn = slot;
-      }
+  let livingEnemies = 0;
+  for (let i = 0; i < S.units.length; i++) if (S.units[i].side === 'enemy' && S.units[i].alive) livingEnemies++;
+  // 생존전은 필드가 비면 3초 뒤 다음 웨이브가 온다 — 관전이 끊기지 않게.
+  if (S.type === 'survive') {
+    if (livingEnemies === 0 && sec - (S.lastSurviveSpawn || -99) >= 3) {
+      const wave = S.waves[S.waveIndex % S.waves.length];
+      spawnWaveGroup(S, wave, S.waveIndex);
+      S.waveIndex++;
+      S.lastSurviveSpawn = sec;
     }
-    log(S, 'wave', '웨이브 ' + (S.waveIndex + 1));
+    return;
+  }
+  while (S.waveIndex < S.waves.length && S.waves[S.waveIndex].at <= sec) {
+    spawnWaveGroup(S, S.waves[S.waveIndex], S.waveIndex);
     S.waveIndex++;
   }
 }

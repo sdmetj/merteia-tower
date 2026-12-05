@@ -57,9 +57,9 @@ main → ui → render → engine → data      (engine은 data·engine만 impor
 ### 검증 결과 (2026-12-05, beta.8.10)
 
 ```bash
-node tools/check-deps.mjs   # OK — 파일 53개 · 금지 토큰 0 · 순환 0 · data 함수 0
+node tools/check-deps.mjs   # OK — 파일 54개 · 금지 토큰 0 · 순환 0 · data 함수 0
 node tools/sim-replay.mjs   # OK — advance 2회 일치(줄 40) · 청크 11개 동일 · 1/5/10/20층 재현 · 시계 되돌림
-node tools/sim-bench.mjs    # OK — 10h 34.3ms / 72h 26.8ms / 30d 143.5ms
+node tools/sim-bench.mjs    # OK — 10h 40.2ms / 72h 32.9ms / 30d 121.7ms
 ```
 
 - 소환 54회 연속 중복 0 (node 시뮬레이션)
