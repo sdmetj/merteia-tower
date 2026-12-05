@@ -284,13 +284,13 @@ h3 { font-size: 11px; margin: 0 0 6px; color: var(--gold); font-weight: 700; let
 
 /* DEV */
 #devbtn {
-  position: absolute; top: calc(var(--safe-top) + 66px); right: 8px; z-index: 50;
+  position: fixed; bottom: calc(var(--safe-bottom) + 84px); left: 9px; z-index: 50;
   font-size: 8.5px; letter-spacing: 0.10em; color: var(--text3);
   border: 1px solid rgba(217,188,130,0.16); background: rgba(8,11,18,0.72);
   padding: 4px 7px; border-radius: 7px; backdrop-filter: blur(8px);
 }
 #devdrawer {
-  position: absolute; top: calc(var(--safe-top) + 90px); right: 8px; z-index: 51; width: 208px;
+  position: fixed; bottom: calc(var(--safe-bottom) + 112px); left: 8px; z-index: 51; width: 208px;
   background: rgba(10,14,22,0.98); border: 1px solid rgba(217,188,130,0.26); border-radius: 14px; padding: 8px;
   display: none; box-shadow: 0 16px 40px rgba(0,0,0,.6);
 }

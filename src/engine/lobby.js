@@ -138,7 +138,8 @@ export function canPlace(G, layer, id, x, y, rot, ignoreId) {
     }
   }
   const list = facilitiesOf(G, layer);
-  if (list.length >= 8 && !ignoreId) return { ok: false, why: '층당 시설은 8개까지입니다' };
+  const decorId = id === 'well' || id === 'lamp' || id === 'banner' || id === 'flower';
+  if (!decorId && list.length >= 10 && !ignoreId) return { ok: false, why: '층당 시설은 10개까지입니다' };
   // 통행 연결: 광장과 이 시설의 입구가 같은 통행 영역
   if (id !== 'plaza') {
     const test = { id: id, x: x, y: y, rot: rot || 0 };

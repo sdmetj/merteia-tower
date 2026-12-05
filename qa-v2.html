@@ -10,6 +10,10 @@
 </style>
 </head>
 <body>
-<div class="phone"><iframe id="f" src="./index.html?reset=1"></iframe></div>
+<div class="phone"><iframe id="f"></iframe></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  document.getElementById('f').src = './index.html' + (q.get('fresh') ? '?reset=1' : '');
+</script>
 </body>
 </html>

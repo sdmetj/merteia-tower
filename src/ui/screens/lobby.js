@@ -15,12 +15,13 @@ export function mountLobby(root, app) {
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   ui.selected = null; ui.pick = null; ui.ghost = null; ui.drag = null;
+  ui.lastW = 0; ui.lastH = 0;
   resetLobbyView();
 
   function resize() {
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
-    if (w === ui.lastW && h === ui.lastH && canvas.width) return;
+    if (w === ui.lastW && h === ui.lastH && canvas.width === Math.round(w * dpr)) return;
     ui.lastW = w; ui.lastH = h;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -197,7 +198,7 @@ export function updateLobbyChrome(root, app) {
   if (app.editing) {
     h += '<div class="build-top"><div class="t">배치 모드</div><div class="grow tiny muted">건물을 끌어 옮기고, 빈 땅을 눌러 지으세요</div><button class="btn sm primary" id="bdDone">배치 완료</button></div>';
     h += '<div class="build-drawer">';
-    h += '<div class="bd-head"><h3 style="margin:0">건설</h3><span class="tiny muted">' + countFacilities(G) + '/8 · 골드 ' + fmt(G.wallet.gold) + '</span></div>';
+    h += '<div class="bd-head"><h3 style="margin:0">건설</h3><span class="tiny muted">' + countFacilities(G) + '/10 · 골드 ' + fmt(G.wallet.gold) + '</span></div>';
     h += '<div class="build-grid">';
     for (let i = 0; i < BUILD_ORDER.length; i++) {
       const id = BUILD_ORDER[i];
