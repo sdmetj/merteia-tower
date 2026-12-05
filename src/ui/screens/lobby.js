@@ -1,4 +1,4 @@
-import { esc, fmt } from '../dom.js';
+import { esc, fmt, timeLabel } from '../dom.js';
 import { renderLobby } from '../../render/lobbyRenderer.js';
 import { fitCanvas, LOBBY_W, LOBBY_H, LOBBY_TILE } from '../../render/camera.js';
 import { FACILITIES, BUILD_ORDER, LAYER_NAME } from '../../data/facilities.js';
@@ -17,6 +17,9 @@ export function renderLobbyScreen(root, app) {
 
   let h = '';
   h += '<div class="row between"><h1 style="margin:0">성역</h1><span class="tiny muted">' + (G.master.roomName || '이름 없는 성역') + '</span></div>';
+  if (isOpen(G, 'lobby.roomname') && !G.master.roomName) {
+    h += '<button class="btn amber wide" data-act="name" style="margin-top:8px">이 성역의 이름을 지어주세요</button>';
+  }
   h += '<div class="tabs" style="margin-top:8px">';
   for (let l = 1; l <= 4; l++) {
     const open = l === 1 || isOpen(G, 'lobby.layer' + l);
@@ -78,7 +81,7 @@ export function renderLobbyScreen(root, app) {
   const feed = G.journal.filter(function (j) { return j.kind === 'lobby' || j.kind === 'fairy'; }).slice(-3).reverse();
   h += '<div class="card tight"><h3 style="margin:0 0 6px">자율 행동</h3>';
   if (feed.length === 0) h += '<div class="small muted">아직 조용합니다. 요정에게 맡기면 세계가 흐릅니다.</div>';
-  for (let i = 0; i < feed.length; i++) h += '<div class="jline ' + esc(feed[i].kind) + '"><span class="t">' + esc(feed[i].t ? '' : '') + '</span><span class="p">' + esc(feed[i].place) + '</span><span class="s grow">' + esc(feed[i].s) + '</span></div>';
+  for (let i = 0; i < feed.length; i++) h += '<div class="jline ' + esc(feed[i].kind) + '"><span class="t">' + timeLabel(feed[i].t) + '</span><span class="p">' + esc(feed[i].place) + '</span><span class="s grow">' + esc(feed[i].s) + '</span></div>';
   h += '</div>';
 
   root.innerHTML = h;
@@ -97,8 +100,7 @@ export function renderLobbyScreen(root, app) {
       edit: ui.edit, selected: ui.selected,
       ghost: ui.ghost, levels: levels
     }, now);
-    if (ui.pick) requestAnimationFrame(draw);
-    else if (ui.layer === 1 && list.length === 0) requestAnimationFrame(draw);
+    requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
 
@@ -160,6 +162,19 @@ export function renderLobbyScreen(root, app) {
     if (act === 'move') { ui.pick = ui.selected; ui.ghost = { id: ui.selected, x: 0, y: 0, rot: 0, ok: true }; app.refresh(); }
     if (act === 'rot2') { app.act({ type: 'LOBBY_ROTATE', layer: ui.layer, id: ui.selected }); app.refresh(); }
     if (act === 'up') { app.act({ type: 'FACILITY_BUILD', id: ui.selected }); app.refresh(); }
+    if (act === 'name') {
+      const sheet = app.open('<h2>성역의 이름</h2><div class="small muted">이 이름은 이후 모든 기록과 엔딩 카드에 남습니다.</div>' +
+        '<input id="rn" maxlength="12" placeholder="예: 잿빛 성역" style="width:100%;margin:10px 0;padding:12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);color:var(--text);font-size:16px">' +
+        '<div class="row"><button class="btn ghost grow" id="rnCancel">나중에</button><button class="btn primary grow" id="rnOk">정하기</button></div>');
+      sheet.querySelector('#rnCancel').onclick = function () { app.close(); };
+      sheet.querySelector('#rnOk').onclick = function () {
+        const v = sheet.querySelector('#rn').value.trim();
+        app.act({ type: 'ROOM_NAME', name: v });
+        app.close();
+        app.refresh();
+        app.showUnlockQueue();
+      };
+    }
   };
 }
 

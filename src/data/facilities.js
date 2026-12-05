@@ -38,15 +38,15 @@ export const GRID_H = 10;
 // 5층 보스 클리어 직후 자동 배치
 export const START_LAYOUT = {
   F1: {
-    plaza: { x: 5, y: 3, rot: 0 },
-    lodging: { x: 0, y: 0, rot: 0 },
-    training: { x: 0, y: 7, rot: 0 },
-    mess: { x: 6, y: 8, rot: 0 },
-    forge: { x: 13, y: 1, rot: 0 },
-    memorial: { x: 10, y: 1, rot: 0 },
-    fountain: { x: 13, y: 6, rot: 0 }
+    plaza: { x: 4, y: 5, rot: 0 },
+    lodging: { x: 0, y: 1, rot: 0 },
+    mess: { x: 5, y: 1, rot: 0 },
+    training: { x: 0, y: 6, rot: 0 },
+    forge: { x: 10, y: 1, rot: 0 },
+    memorial: { x: 10, y: 4, rot: 0 },
+    fountain: { x: 5, y: 3, rot: 0 }
   },
-  decor: [{ id: 'lamp', x: 4, y: 5, rot: 0 }, { id: 'lamp', x: 11, y: 8, rot: 0 }]
+  decor: [{ id: 'lamp', x: 8, y: 9, rot: 0 }, { id: 'lamp', x: 12, y: 4, rot: 0 }]
 };
 
 export const LAYER_UNLOCK = { 1: 0, 2: 15, 3: 35, 4: 55 };

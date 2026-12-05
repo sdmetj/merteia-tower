@@ -23,5 +23,6 @@ export function setupDev(app) {
       }
     }
     app.refresh();
+    app.showUnlockQueue();
   };
 }
