@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>메르테이아: 백층의 탑</title>
+<meta name="description" content="백층의 탑을 오르는 마스터가 되어, 중복 없이 불려온 영웅을 성역에서 굴리고, 죽으면 끝나는 전장에 파티를 올려보내는 게임.">
+<meta name="theme-color" content="#0A0F18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="백층의 탑">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./css/ui.css?v=1.0.0-beta.1">
+</head>
+<body>
+<div id="app">
+  <header id="topbar"></header>
+  <main id="screen" class="screen" role="main"></main>
+  <nav id="tabbar" aria-label="주요 메뉴"></nav>
+</div>
+<div id="overlay"></div>
+<div id="toast"></div>
+<button id="devbtn" aria-label="개발 도구">DEV</button>
+<div id="devdrawer">
+  <div class="tiny muted" style="padding:2px 8px 5px">월드 클럭</div>
+  <button data-dev="30m">+30분</button>
+  <button data-dev="2h">+2시간</button>
+  <button data-dev="10h">+10시간</button>
+  <div class="sep"></div>
+  <div class="tiny muted" style="padding:2px 8px 5px">층 해금 점프</div>
+  <button data-dev="f5">5층 보스 해금</button>
+  <button data-dev="f10">10층 보스 해금</button>
+  <button data-dev="f20">20층 보스 해금</button>
+  <div class="sep"></div>
+  <button data-dev="money">테스트 재화 지급</button>
+  <button data-dev="lvl">영웅 레벨 20</button>
+  <button data-dev="reset">세이브 초기화</button>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "merteia-tower",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "description": "메르테이아: 백층의 탑 — Phase 1A 베타",
+  "scripts": {
+    "check": "node tools/check-deps.mjs",
+    "bench": "node tools/sim-bench.mjs",
+    "replay": "node tools/sim-replay.mjs"
+  }
+}
