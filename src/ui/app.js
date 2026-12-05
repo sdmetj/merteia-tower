@@ -230,6 +230,7 @@ function devDo(app, cmd) {
   if (cmd === 'clear') { for (let f = 1; f <= 6; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f); G.progress.bestFloor = Math.max(G.progress.bestFloor, 6); G.sanctum.lv = 6; }
   if (cmd === 'maxlv') { for (const id of G.order) { const h = G.heroes[id]; h.level = Math.min(100, h.starNow <= 1 ? 20 : h.starNow === 2 ? 30 : h.starNow === 3 ? 40 : h.starNow === 4 ? 50 : 60); } }
   if (cmd === 'fear') { G.sanctum.fear = 70; }
+  if (cmd === 'social') { app.act({ type: 'SOCIAL', nudge: 60000 }); }
   if (cmd === 'reset') { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
   closeSheet();
   app.refresh();

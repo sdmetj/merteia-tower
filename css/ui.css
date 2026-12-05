@@ -310,7 +310,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 #toast .t.bad { border-color: rgba(228,87,76,0.6); color: #F3B1AB; }
 
 /* 세로 안내 */
-#rotate { position: fixed; z-index: 88; left: 50%; top: 6px; transform: translateX(-50%); display: none; align-items: center; gap: 6px; background: rgba(9,13,21,0.94); border: 1px solid var(--gold-line); border-radius: 999px; padding: 5px 10px; font-size: 10px; color: var(--gold-hi); }
+#rotate { position: fixed; z-index: 88; right: 8px; top: calc(var(--hud-h) + 6px); display: none; align-items: center; gap: 6px; background: rgba(9,13,21,0.94); border: 1px solid var(--gold-line); border-radius: 999px; padding: 5px 10px; font-size: 10px; color: var(--gold-hi); }
 #rotate b { font-weight: 800; }
 #rotate .x { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--text2); font-size: 11px; }
 @media (orientation: portrait) { #rotate { display: flex; } #hud .res .chip.opt { display: none; } }
