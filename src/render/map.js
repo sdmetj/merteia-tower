@@ -49,8 +49,8 @@ export function drawMap(ctx, W, H, G, t) {
     const a = byId[map.edges[i][0]], b = byId[map.edges[i][1]];
     if (!a || !b) continue;
     const sa = nodeScreen(map, a, W, H), sb = nodeScreen(map, b, W, H);
-    const known = a.visited || b.visited || map.squad.node === a.id || map.squad.node === b.id;
-    ctx.strokeStyle = known ? 'rgba(217,188,130,0.20)' : 'rgba(140,150,170,0.10)';
+    const known = true;
+    ctx.strokeStyle = (a.visited || b.visited) ? 'rgba(217,188,130,0.28)' : 'rgba(150,160,180,0.13)';
     ctx.setLineDash(known ? [] : [3, 4]);
     ctx.lineWidth = known ? 1.6 : 1;
     ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sb.x, sb.y); ctx.stroke();
@@ -80,10 +80,10 @@ export function drawMap(ctx, W, H, G, t) {
   for (let i = 0; i < map.nodes.length; i++) {
     const n = map.nodes[i];
     const s = nodeScreen(map, n, W, H);
-    const spotted = n.visited || n.spotted || map.insight >= 2;
+    const spotted = true;
     const r = n.type === 'goal' ? 15 : 11;
-    ctx.fillStyle = spotted ? (TERRAIN_COLOR[n.terrain] || '#262A30') : '#14171C';
-    ctx.strokeStyle = spotted ? 'rgba(217,188,130,0.45)' : 'rgba(120,130,150,0.25)';
+    ctx.fillStyle = n.visited ? (TERRAIN_COLOR[n.terrain] || '#262A30') : '#1A1E25';
+    ctx.strokeStyle = n.visited ? 'rgba(217,188,130,0.55)' : 'rgba(140,150,170,0.35)';
     ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     if (n.type === 'goal') {
@@ -99,7 +99,7 @@ export function drawMap(ctx, W, H, G, t) {
       ctx.beginPath(); ctx.arc(s.x, s.y, r + 2, 0, Math.PI * 2); ctx.stroke();
     }
     // 아이콘
-    ctx.fillStyle = spotted ? 'rgba(240,232,210,0.88)' : 'rgba(160,168,182,0.5)';
+    ctx.fillStyle = n.visited ? 'rgba(240,232,210,0.9)' : 'rgba(170,178,192,0.6)';
     ctx.font = '10px system-ui';
     ctx.textAlign = 'center';
     const icon = n.type === 'goal' ? '◆' : n.type === 'capture' ? '▲' : n.type === 'recon' ? '◈' : n.type === 'supply' ? '＋' : n.type === 'trap' ? '!' : n.type === 'shrine' ? '✧' : n.type === 'hide' ? '⌂' : '';

@@ -38,7 +38,7 @@ export function openSheet(opt) {
     '<div class="sheet ' + (opt.cls || '') + '">' +
       '<div class="head"><div class="grow"><div class="t">' + esc(opt.title || '') + '</div>' +
       (opt.sub ? '<div class="sub">' + esc(opt.sub) + '</div>' : '') + '</div></div>' +
-      '<button class="x" aria-label="닫기" data-close="1">×</button>' +
+      (opt.locked ? '' : '<button class="x" aria-label="닫기" data-close="1">×</button>') +
       '<div class="body">' + (opt.body || '') + '</div>' +
       (opt.foot ? '<div class="foot">' + opt.foot + '</div>' : '') +
     '</div>';

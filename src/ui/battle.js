@@ -13,7 +13,7 @@ export function renderMap(app, root) {
   scr.className = 'screen';
   scr.innerHTML = '<canvas id="mapcanvas"></canvas>' +
     '<div class="mapui">' +
-      '<div class="mtop"><b>' + map.floor + '층</b><span class="obj">' + esc(mapHud(G)) + '</span>' +
+      '<div class="mtop"><b>' + map.floor + '층 · ' + esc(map.name) + '</b><span class="obj">' + esc(mapHud(G)) + '</span>' +
         '<span class="timer" id="mtimer">0:00</span><span class="tiny muted" id="mspeed">1×</span>' +
         '<span class="grow"></span><span class="tiny muted">간섭 ' + Math.round(G.master.interference) + '</span></div>' +
       '<div class="mbot">' +
@@ -301,8 +301,8 @@ function endClash(app, B, patrolId, scr) {
     onMount: function (ov) {
       ov.querySelector('[data-x]').onclick = function () {
         closeSheet();
-        app.act({ type: 'CLASH_END', patrol: patrolId, result: res });
         if (app.G.map) app.go('map');
+        app.act({ type: 'CLASH_END', patrol: patrolId, result: res });
       };
     }
   });

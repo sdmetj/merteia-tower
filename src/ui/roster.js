@@ -3,6 +3,7 @@ import { JOBS, JOB_LIST, FAMILY_NAME } from '../data/jobs.js';
 import { TALENT, STAR_CAP, ASCEND_COST, TEREHEN } from '../data/balance.js';
 import { ITEMS } from '../data/items.js';
 import { heroStats, statCap, bpOf, jobFit } from '../engine/calc.js';
+import { SKILLS } from '../data/skills.js';
 import { esc, fmt, openSheet, closeSheet, toast, artBg, stars } from './dom.js';
 
 export function renderHeroes(app, root) {
@@ -168,6 +169,8 @@ export function openHero(app, id) {
         '<button class="btn sm" data-promote="1">승급 의식</button>' +
         (h.talentKnown ? '' : '<button class="btn sm" data-ap="1">적성 감정</button>') + '</div>' +
       '</div></div>' +
+    '<h3>스킬</h3><div class="help">' + (st.skills.length ? st.skills.map(function (sid) { const sk = SKILLS[sid]; return sk ? '<span class="tag g">' + esc(sk.name) + '</span> ' + esc(sk.desc) : ''; }).join('<br>') : '없음') + '</div>' +
+    '<div class="tiny muted" style="margin-top:2px">장비: ' + (h.gear && h.gear.weapon && ITEMS[h.gear.weapon] ? esc(ITEMS[h.gear.weapon].name) : '없음') + '</div>' +
     '<h3>보직 · 전직</h3><div class="jobrow">' + jobHtml + '</div>' +
     '<div class="help" style="margin-top:3px">전직은 무료지만 3전투 동안 숙련 −20%. 비적성 보직은 성능 60%. 전투 중에는 바꿀 수 없다.</div>' +
     '<h3>기억</h3>' + (mem || '<div class="empty-note">아직 남은 기억이 없다.</div>') +

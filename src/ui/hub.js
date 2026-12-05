@@ -2,7 +2,7 @@
 import { drawHub } from '../render/hub.js';
 import { FACILITIES, FACILITY_BY_ID, START_LAYOUT } from '../data/facilities.js';
 import { FLOORS, FLOOR_MAP, REWARD } from '../data/floors.js';
-import { QUEST_NAME, SCREENING, TEREHEN, ECONOMY } from '../data/balance.js';
+import { QUEST_NAME, SCREENING, TEREHEN, ECONOMY, TERRAIN } from '../data/balance.js';
 import { REGIMES } from '../data/traits.js';
 import { JOBS } from '../data/jobs.js';
 import { ITEMS } from '../data/items.js';
@@ -158,7 +158,7 @@ function openTower(app) {
       '<div class="small muted" style="margin:4px 0">' + esc(FLOOR_MAP[maxOpen].intro || '') + '</div>' +
       '<div class="kv"><span>퀘스트</span><b>' + (QUEST_NAME[FLOOR_MAP[maxOpen].quest] || '') + '</b></div>' +
       '<div class="kv"><span>제한 시간</span><b>' + FLOOR_MAP[maxOpen].timeLimit + '초</b></div>' +
-      '<div class="kv"><span>배치</span><b>' + (FLOOR_MAP[maxOpen].terrains || []).join(' · ') + '</b></div>' +
+      '<div class="kv"><span>지형</span><b>' + (FLOOR_MAP[maxOpen].terrains || []).map(function (t) { return TERRAIN[t] ? TERRAIN[t].name : t; }).join(' · ') + '</b></div>' +
       '<div class="help" style="margin-top:6px">배운 것: ' + esc(FLOOR_MAP[maxOpen].learn || '—') + '</div>' +
       '</div><h3>지시</h3><div class="help">출격 전 편성에서 전열·후열과 부대장을 정한다. 전투 중에는 간섭력으로만 개입한다.</div>' +
       '</div></div>',

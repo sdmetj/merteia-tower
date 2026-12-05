@@ -438,7 +438,7 @@ export function resolveClash(B, regime, law) {
     const rec = { id: a.id, name: a.name, hp: Math.max(0, a.hp), maxHp: a.maxHp, downed: a.downed, retreated: a.retreated, dealt: a.dealt, healed: a.healed, death: false, injury: false };
     if (a.downed && !a.alive) {
       const r = rng(B.seed, 'death' + B.round + a.uid)();
-      if (r < rule.death) { rec.death = true; out.deaths.push(rec); }
+      if (!B.retreatOrder && r < rule.death) { rec.death = true; out.deaths.push(rec); }
       else { rec.injury = true; out.injuries.push(rec); }
     } else if (a.retreated) {
       rec.injury = true;
@@ -476,7 +476,7 @@ export function intervene(B, kind) {
     return { text: '집결 — 물러난 자들이 다시 섰다', kind: 'buff' };
   }
   if (kind === 'retreat') {
-    B.done = true; B.win = false; B.reasonText = '마스터가 부대를 불러들였다.';
+    B.done = true; B.win = false; B.retreatOrder = true; B.reasonText = '마스터가 부대를 불러들였다.';
     return { text: '강제 후퇴 — 사망 없이 이탈', kind: 'retreat' };
   }
   return null;

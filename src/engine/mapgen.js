@@ -105,7 +105,8 @@ export function generateMap(G, floorDef) {
       units.push(st);
     }
     let route;
-    if (s === 0) route = [idOf(2, 2), idOf(3, 1), idOf(4, 2), idOf(3, 0)];
+    if (floorDef.quest === 'survive') route = [idOf(1, 1), idOf(2, 1), idOf(1, 2), idOf(2, 2)];
+    else if (s === 0) route = floorDef.floor === 1 ? [idOf(2, 1), idOf(1, 1), idOf(1, 2), idOf(2, 2)] : [idOf(2, 2), idOf(3, 1), idOf(4, 2), idOf(3, 0)];
     else if (s === 1) route = [idOf(4, 0), idOf(5, 0), idOf(4, 1)];
     else route = [idOf(3, 1), idOf(4, 2), idOf(5, 2)];
     patrols.push({
@@ -276,6 +277,26 @@ export function mapTick(G, dt) {
     }
     // 순찰과 같은 노드면 조우
     if (p.node === squad.node && !squad.moving) events.push({ kind: 'encounter', patrol: p.id });
+  }
+
+  // 근접 조우 — 매 틱 확률 (순찰이 부대를 발견하면 붙는다)
+  if (!map.pending && map.quest !== 'recon') {
+    for (let i = 0; i < map.patrols.length; i++) {
+      const p = map.patrols[i];
+      if (!p.alive) continue;
+      let near = p.node === squad.node;
+      if (!near) {
+        const adj = neighbors(map, squad.node);
+        for (let j = 0; j < adj.length; j++) if (adj[j].id === p.node) { near = true; break; }
+      }
+      if (!near) continue;
+      if (map.time - (p.lastNear || -9) < 1.6) continue;
+      p.lastNear = map.time;
+      if (rng(map.seed, 'meet' + map.tick + p.id)() < 0.55) {
+        events.push({ kind: 'encounter', patrol: p.id });
+        break;
+      }
+    }
   }
 
   // 지형 효과

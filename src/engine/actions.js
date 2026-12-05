@@ -454,9 +454,11 @@ function doMapTick(G, action, events) {
   if (!map || map.done) return { events: events };
   if (map.pending) return { events: events };
   const dt = Math.max(0.1, Math.min(3, action.dt || 0.5));
+  G.master.interference = Math.min(100, (G.master.interference || 0) + dt * 0.1);
   const list = mapTick(G, dt);
   for (let i = 0; i < list.length; i++) {
     const e = list[i];
+    if (map.pending) break;
     if (e.kind === 'encounter') {
       if (!map.pending) {
         map.pending = { patrol: e.patrol };

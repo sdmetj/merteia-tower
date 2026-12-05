@@ -193,7 +193,7 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'beta.9.1 · ' + G.dataVersion,
+    title: '설정', sub: 'beta.9.2 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +
@@ -227,7 +227,9 @@ function devDo(app, cmd) {
   if (cmd === 'stone') { for (let i = 0; i < 3; i++) { G.stones.push(G.stones.length ? Object.assign({}, G.stones[0], { id: 'dev' + Date.now() + i }) : { id: 'dev' + i, kind: 'guide', floor: 1, title: '개발용 기록', tags: [], insightBase: 1, fearBase: 2, deaths: [], audience: [], watched: [], createdAt: G.lastSeenAt }); } }
   if (cmd === 'promote') G.items.it_promote = (G.items.it_promote || 0) + 3;
   if (cmd === 'item') G.items.it_hilts = (G.items.it_hilts || 0) + 1;
-  if (cmd === 'clear') { for (let f = 1; f <= 5; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f); G.progress.bestFloor = Math.max(G.progress.bestFloor, 5); G.sanctum.lv = 5; }
+  if (cmd === 'clear') { for (let f = 1; f <= 6; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f); G.progress.bestFloor = Math.max(G.progress.bestFloor, 6); G.sanctum.lv = 6; }
+  if (cmd === 'maxlv') { for (const id of G.order) { const h = G.heroes[id]; h.level = Math.min(100, h.starNow <= 1 ? 20 : h.starNow === 2 ? 30 : h.starNow === 3 ? 40 : h.starNow === 4 ? 50 : 60); } }
+  if (cmd === 'fear') { G.sanctum.fear = 70; }
   if (cmd === 'reset') { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
   closeSheet();
   app.refresh();
