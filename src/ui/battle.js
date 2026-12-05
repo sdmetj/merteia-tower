@@ -15,7 +15,7 @@ export function renderMap(app, root) {
     '<div class="mapui">' +
       '<div class="mtop"><b>' + map.floor + '층 · ' + esc(map.name) + '</b><span class="obj">' + esc(mapHud(G)) + '</span>' +
         '<span class="timer" id="mtimer">0:00</span><span class="tiny muted" id="mspeed">1×</span>' +
-        '<span class="grow"></span><span class="tiny muted">간섭 ' + Math.round(G.master.interference) + '</span></div>' +
+        '<span class="grow"></span><span class="tiny muted" id="mif">간섭 ' + Math.round(G.master.interference) + '</span></div>' +
       '<div class="mbot">' +
         '<button class="btn sm" data-m="route">경로</button>' +
         '<button class="btn sm" data-m="priority">목표</button>' +
@@ -91,7 +91,7 @@ export function renderMap(app, root) {
     if (mh) mh.textContent = '부대 ' + partyHp(G);
     const mn = document.querySelector('.mtop .obj');
     if (mn) mn.textContent = mapHud(G);
-    const mi = document.querySelector('.mtop .tiny.muted');
+    const mi = document.getElementById('mif');
     if (mi) mi.textContent = '간섭 ' + Math.round(G.master.interference);
   }, 500);
 }
@@ -140,7 +140,9 @@ export function openClash(app, patrolId) {
     '</div>';
   root.appendChild(scr);
   const dock = document.getElementById('dock');
+  const hud = document.getElementById('hud');
   if (dock) dock.style.display = 'none';
+  if (hud) hud.style.display = 'none';
   const els = {};
   renderSide(scr.querySelector('#cally'), B.allies, els, 'ally');
   renderSide(scr.querySelector('#cenemy'), B.enemies, els, 'enemy');
@@ -300,7 +302,9 @@ function endClash(app, B, patrolId, scr) {
   const res = resolveClash(B, G.sanctum.regime, G.sanctum.law);
   app.clash = null;
   const dock = document.getElementById('dock');
+  const hud = document.getElementById('hud');
   if (dock) dock.style.display = '';
+  if (hud) hud.style.display = '';
   const lines = res.win ? '적 부대가 무너졌다.' : '부대가 밀렸다.';
   const body = '<div class="card ' + (res.win ? 'gold' : 'danger') + '"><div style="font-size:15px;font-weight:800;line-height:1.4">' + esc(res.text) + '</div>' +
     '<div class="small muted" style="margin-top:4px">' + esc(lines) + ' · ' + B.round + '라운드</div>' +

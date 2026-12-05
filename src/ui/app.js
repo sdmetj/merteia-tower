@@ -193,7 +193,7 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'beta.9.5 · ' + G.dataVersion,
+    title: '설정', sub: 'beta.9.6 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +
@@ -203,7 +203,9 @@ export function openSettings(app) {
         '<button class="btn sm" data-dev="h10">+10시간</button><button class="btn sm" data-dev="gold">금 +5000</button>' +
         '<button class="btn sm" data-dev="frag">파편 +900</button><button class="btn sm" data-dev="lvl">부대 Lv+3</button>' +
         '<button class="btn sm" data-dev="stone">재생석 +3</button><button class="btn sm" data-dev="promote">승급석 +3</button>' +
-        '<button class="btn sm" data-dev="item">검집 +1</button><button class="btn sm" data-dev="clear">1~5층 해금</button>' +
+        '<button class="btn sm" data-dev="item">검집 +1</button><button class="btn sm" data-dev="clear">1~6층 해금</button>' +
+        '<button class="btn sm" data-dev="maxlv">부대 만렙</button><button class="btn sm" data-dev="fear">공포 70</button>' +
+        '<button class="btn sm" data-dev="social">정치 이벤트</button>' +
         '<button class="btn sm danger" data-dev="reset">세이브 초기화</button></div>' : ''),
     foot: '<button class="btn ghost" data-x="reset">처음부터</button><button class="btn primary grow" data-x="1">닫기</button>',
     onMount: function (ov) {
