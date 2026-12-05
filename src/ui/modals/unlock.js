@@ -11,7 +11,8 @@ const TRY = {
   'log.memorial': { tab: 'log', label: '추모록' },
   'hero.ascend': { tab: 'heroes', label: '영웅 보기' },
   'hero.fusion': { tab: 'heroes', label: '영웅 보기' },
-  'daydungeon.open': { tab: 'tower', label: '탑 열기' }
+  'daydungeon.open': { tab: 'tower', label: '탑 열기' },
+  'shop.open': { call: 'shop', label: '상점 열기' }
 };
 
 export function showUnlockQueue(app) {
@@ -54,6 +55,7 @@ export function showUnlockQueue(app) {
           pending = null;
           if (p.tab) app.go(p.tab);
           if (p.call === 'delegation') app.openDelegation();
+          if (p.call === 'shop') app.openShop();
         }
       }
     }

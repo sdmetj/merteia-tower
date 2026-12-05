@@ -6,7 +6,7 @@ export const UNLOCKS = [
   { id: 'stance_basic', n: 4, trigger: { type: 'floorClear', value: 1 }, opens: ['battle.stance2'], card: { title: '전술 태세', line: '전투 중에 두 개만 쓰시면 됩니다. 돌격과 수비.' }, tryIt: 'battle.stance' },
   { id: 'expedition', n: 5, trigger: { type: 'floorClear', value: 2 }, opens: ['tower.expedition'], card: { title: '출격', line: '닫으셔도 됩니다. 다녀오게 하죠.' }, tryIt: 'delegation.open' },
   { id: 'battle_log', n: 6, trigger: { type: 'floorClear', value: 3 }, opens: ['battle.log', 'tab.log'], card: { title: '전투 기록', line: '누가 뭘 했는지 적어둡니다.' }, tryIt: 'log.open' },
-  { id: 'shop_basic', n: 7, trigger: { type: 'floorClear', value: 4 }, opens: ['screen.shop'], card: { title: '상점', line: '현질은 없습니다. 게임 재화만 씁니다.' }, tryIt: null },
+  { id: 'shop_basic', n: 7, trigger: { type: 'floorClear', value: 4 }, opens: ['screen.shop'], card: { title: '상점', line: '현질은 없습니다. 게임 재화만 씁니다.' }, tryIt: 'shop.open' },
   { id: 'memorial', n: 8, trigger: { type: 'firstDeath' }, opens: ['log.memorial'], card: { title: '추모록', line: '…이름을 적어두겠습니다.' }, tryIt: 'log.memorial' },
   { id: 'autonomy', n: 9, trigger: { type: 'bossClear', value: 5 }, opens: ['lobby.autonomy'], card: { title: '자율 행동', line: '애들이 뭐 하고 있는지 보세요.' }, tryIt: 'lobby.open' },
   { id: 'room_name', n: 10, trigger: { type: 'bossClear', value: 5, after: 'autonomy' }, opens: ['lobby.roomname'], card: { title: '성역의 이름', line: '이제 이름을 주세요.' }, tryIt: 'lobby.roomname' },

@@ -64,6 +64,10 @@ export function renderTower(root, app) {
   }
   h += '</div></div>';
 
+  if (isOpen(G, 'screen.shop')) {
+    h += '<div class="card tight"><div class="row between"><div><h3 style="margin:0">상점</h3><div class="small muted">재료를 사고팔 수 있습니다.</div></div><button class="btn sm amber" data-act="shop">열기</button></div></div>';
+  }
+
   if (isOpen(G, 'tower.daydungeon')) {
     const el = todayElement(G.world.simT);
     h += '<div class="card tight"><div class="row between"><div><h3 style="margin:0">요일 던전</h3><div class="small muted">오늘은 ' + (el === 'all' ? '전 속성' : ELEMENT_NAME[el] + ' 속성') + ' · 입장권 ' + Math.max(0, 3 - (G.delegation.today.tickets || 0)) + '</div></div>' +
@@ -87,6 +91,7 @@ export function renderTower(root, app) {
       if (act === 'delegation') app.openDelegation();
       else if (act === 'halt') { app.act({ type: 'DELEGATION_HALT' }); app.refresh(); }
       else if (act === 'daydungeon') app.openDayDungeon();
+      else if (act === 'shop') app.openShop();
       return;
     }
     const f = e.target.closest('[data-floor]');

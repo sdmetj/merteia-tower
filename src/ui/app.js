@@ -13,6 +13,7 @@ import { openDelegation } from './modals/delegation.js';
 import { openReport } from './modals/report.js';
 import { showUnlockQueue } from './modals/unlock.js';
 import { openFacility, openRegime } from './modals/facility.js';
+import { openShop } from './modals/shop.js';
 import { showSummonResult } from './modals/summonResult.js';
 import { startTutorial, showTutorialReveal } from './tutorial.js';
 import { setupDev } from './dev.js';
@@ -41,6 +42,7 @@ export function createApp(G, opts) {
     openDayDungeon: openDayDungeon,
     openFacility: function (id) { openFacility(app, id); },
     openRegime: function () { openRegime(app); },
+    openShop: function () { openShop(app); },
     heroSheet: function (id) { heroSheet(app, id); },
     fusionSheet: function (id) { fusionSheet(app, id); },
     pickPartyHero: function () { pickPartyHero(app); },

@@ -89,3 +89,18 @@ export const IDLE = { goldPerHour: 18, matPerHour: 2, fragmentPerHour: 6 };
 // 요일 던전 — index = JS getDay() (0=일: 전속성, 1=월: 화 … 6=토: 암)
 export const DAY_ELEMENT = ['all', 'fire', 'water', 'wind', 'earth', 'light', 'dark'];
 export const DAY_STONE = { fire: 6, water: 6, wind: 6, earth: 6, light: 6, dark: 6 };
+
+// 상점 — 4층에서 열린다. 게임 재화만 쓴다(현질 없음).
+export const SHOP = {
+  items: [
+    { id: 'wood', name: '목재', mat: 'wood', buy: 5, sell: 2 },
+    { id: 'stone', name: '석재', mat: 'stone', buy: 6, sell: 2 },
+    { id: 'ore', name: '광석', mat: 'ore', buy: 20, sell: 8 },
+    { id: 'leather', name: '가죽', mat: 'leather', buy: 18, sell: 7 },
+    { id: 'cloth', name: '천', mat: 'cloth', buy: 14, sell: 5 },
+    { id: 'herb', name: '약초', mat: 'herb', buy: 12, sell: 4 },
+    { id: 'grain', name: '곡물', mat: 'grain', food: true, buy: 25, sell: 9 }
+  ],
+  buyQty: 10,
+  sellQty: 10
+};

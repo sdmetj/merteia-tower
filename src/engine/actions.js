@@ -17,6 +17,7 @@ import { place, move, rotate, buildCost, canAffordCost, payCost, upgrade, facili
 import { validatePreset, clonePreset } from './delegation.js';
 import { STAR_CAP } from '../data/balance.js';
 import { REGIMES } from '../data/traits.js';
+import { SHOP } from '../data/balance.js';
 
 function ev(kind, payload) { return { kind: kind, payload: payload || {} }; }
 
@@ -460,7 +461,28 @@ export function dispatch(G, action) {
       break;
     }
     case 'SHOP_BUY': {
-      events.push(ev('toast', { text: '상점은 베타에서 준비 중입니다' }));
+      events.push(ev('toast', { text: '상점에서 사고팔 수 있습니다' }));
+      break;
+    }
+    case 'SHOP_TRADE': {
+      const it = SHOP.items.filter(function (x) { return x.id === action.item; })[0];
+      if (!it) { events.push(ev('toast', { text: '없는 물건입니다' })); break; }
+      const qty = action.dir === 'sell' ? SHOP.sellQty : SHOP.buyQty;
+      if (action.dir === 'buy') {
+        const cost = it.buy * qty;
+        if (G.wallet.gold < cost) { events.push(ev('toast', { text: '골드가 부족합니다' })); break; }
+        G.wallet.gold -= cost;
+        if (it.food) G.wallet.food[it.mat] = (G.wallet.food[it.mat] || 0) + qty;
+        else G.wallet.mat[it.mat] = (G.wallet.mat[it.mat] || 0) + qty;
+        events.push(ev('toast', { text: it.name + ' ' + qty + '개 구입 — ' + cost + '골드' }));
+      } else {
+        const have = it.food ? (G.wallet.food[it.mat] || 0) : (G.wallet.mat[it.mat] || 0);
+        if (have < qty) { events.push(ev('toast', { text: it.name + '이(가) 부족합니다' })); break; }
+        if (it.food) G.wallet.food[it.mat] -= qty;
+        else G.wallet.mat[it.mat] -= qty;
+        G.wallet.gold += it.sell * qty;
+        events.push(ev('toast', { text: it.name + ' ' + qty + '개 판매 — ' + (it.sell * qty) + '골드' }));
+      }
       break;
     }
     case 'NEW_GAME':
