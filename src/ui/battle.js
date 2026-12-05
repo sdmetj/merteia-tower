@@ -280,6 +280,19 @@ function renderEvent(scr, els, B, e) {
   if (e.kind === 'end') logLine(scr, (e.result && e.result.text) || '');
 }
 
+function battleNotes(B) {
+  const notes = [];
+  for (let i = 0; i < B.log.length; i++) {
+    const r = B.log[i];
+    if (!r.events) continue;
+    for (let j = 0; j < r.events.length; j++) {
+      const e = r.events[j];
+      if (e.kind === 'act' && e.side === 'ally' && e.note && notes.indexOf(e.actor + ': "' + e.note + '"') < 0) notes.push(e.actor + ': "' + e.note + '"');
+    }
+  }
+  return notes.slice(-2).join(' · ') || '부대장의 판단이 기록에 남았다.';
+}
+
 function endClash(app, B, patrolId, scr) {
   if (B.shown) return;
   B.shown = true;
@@ -293,7 +306,7 @@ function endClash(app, B, patrolId, scr) {
     '<div class="small muted" style="margin-top:4px">' + esc(lines) + ' · ' + B.round + '라운드</div>' +
     (res.deaths.length ? '<div class="small danger" style="margin-top:5px">사망: ' + res.deaths.map(function (d) { return d.name; }).join(', ') + '</div>' : '') +
     (res.injuries.length ? '<div class="small" style="margin-top:3px">부상: ' + res.injuries.map(function (d) { return d.name; }).join(', ') + '</div>' : '') +
-    '<div class="tiny muted" style="margin-top:5px">' + B.log.filter(function (r) { return r.events; }).slice(-1).map(function (r) { return r.events.filter(function (e) { return e.kind === 'act' && e.note; }).slice(-2).map(function (e) { return e.actor + ': "' + e.note + '"'; }).join(' · '); }).join('') + '</div></div>';
+    '<div class="tiny muted" style="margin-top:5px">' + battleNotes(B) + '</div></div>';
   openSheet({
     title: res.win ? '교전 승리' : '교전 패배', sub: res.win ? '부대가 다시 걷는다' : '숨을 고르고 물러난다',
     body: body, locked: true,

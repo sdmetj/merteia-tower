@@ -34,12 +34,12 @@ export function recordVision(G, info) {
 
 function aptFit(h, stone) {
   const job = JOBS[h.job.id] || JOBS.swordsman;
-  if (!stone.tags || !stone.tags.length) return 0.85;
+  if (!stone.tags || !stone.tags.length) return 0.9;
   if (stone.tags.indexOf('궁') >= 0 && job.family === 'bow') return 1;
   if (stone.tags.indexOf('검') >= 0 && job.family === 'sword') return 1;
   if (stone.tags.indexOf('마법') >= 0 && job.family === 'magic') return 1;
   if (stone.tags.indexOf('사망') >= 0) return 1;
-  return 0.85;
+  return 0.9;
 }
 
 function addInsight(h, stone, level) {
@@ -59,7 +59,7 @@ export function screenPolicy(G, stone, policy) {
     const h = G.heroes[G.order[i]];
     if (!h || h.status === 'dead' || h.status === 'tainted') continue;
     const fit = aptFit(h, stone);
-    if (policy === 'selective' && fit < 0.9) continue;
+    if (policy === 'selective' && fit < 0.89) continue;
     if (policy === 'restrained' && (h.fear >= 60 || h.level < 2)) continue;
     list.push({ h: h, fit: fit });
   }

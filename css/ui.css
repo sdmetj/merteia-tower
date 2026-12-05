@@ -28,8 +28,8 @@ button { font-family: inherit; color: inherit; border: 0; background: none; curs
 .row.between { justify-content: space-between; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .muted { color: var(--text2); }
-.tiny { font-size: 10px; }
-.small { font-size: 11px; }
+.tiny { font-size: 10.5px; }
+.small { font-size: 11.5px; }
 .num { font-variant-numeric: tabular-nums; }
 .gold { color: var(--gold); }
 .danger { color: var(--danger); }
@@ -108,7 +108,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
   border: 1px solid rgba(217,188,130,0.24); text-shadow: 0 1px 2px #000;
 }
 .bld .hit { position: absolute; left: 50%; bottom: 0; width: 46px; height: 44px; transform: translateX(-50%); }
-.hub-top { position: absolute; left: calc(var(--safe-l) + 10px); top: 8px; display: flex; gap: 5px; }
+.hub-top { position: absolute; left: calc(var(--safe-l) + 10px); top: 8px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
 .hub-bottom { position: absolute; right: calc(var(--safe-r) + 10px); bottom: 8px; display: flex; gap: 5px; align-items: flex-end; }
 .quest-card {
   flex: 0 0 auto; width: 200px;
@@ -205,7 +205,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 #summonResult .sr-body { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; overflow-x: auto; overflow-y: hidden; gap: 4px; padding: 8px calc(var(--safe-r) + 10px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 10px); scroll-snap-type: x mandatory; }
 #summonResult .sr-body::-webkit-scrollbar { height: 0; }
 .rcard {
-  flex: 0 0 76px; height: 116px; border-radius: 10px; overflow: hidden; position: relative; scroll-snap-align: center;
+  flex: 0 0 78px; height: 150px; border-radius: 10px; overflow: hidden; position: relative; scroll-snap-align: center;
   border: 1px solid rgba(217,188,130,0.25); background: #10151f; animation: pop .28s ease both;
 }
 .rcard .art { position: absolute; inset: 0; background-size: cover; background-position: center 15%; }
@@ -241,8 +241,11 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 /* 전투 */
 .clash { position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(120% 80% at 50% 20%, #1A1F2B, #05070C 70%); }
 .clash .top { flex: 0 0 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; font-size: 10px; color: var(--text2); border-bottom: 1px solid rgba(217,188,130,0.12); }
-.clash .field { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 10px 6px; }
-.clash .side { display: flex; flex-direction: column; gap: 3px; }
+.clash .field { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 10px 6px; background: radial-gradient(60% 50% at 50% 50%, rgba(217,188,130,0.10), transparent 70%), linear-gradient(180deg, rgba(20,26,38,0.5), rgba(8,11,17,0.2) 50%, rgba(20,26,38,0.5)); }
+.clash .side { display: flex; flex-direction: column; gap: 3px; position: relative; }
+.clash .side.enemy::before { content: '적 부대'; position: absolute; left: 0; top: -1px; font-size: 8px; letter-spacing: .2em; color: rgba(228,87,76,0.7); }
+.clash .side.ally::before { content: '내 부대'; position: absolute; left: 0; bottom: -1px; font-size: 8px; letter-spacing: .2em; color: rgba(127,214,196,0.7); }
+.clash .field::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(217,188,130,0.25), transparent); }
 .clash .side.ally { justify-content: flex-end; }
 .clash .line { display: flex; justify-content: center; gap: 10px; }
 .clash .vsline { text-align: center; font-size: 9px; color: var(--text3); letter-spacing: 0.2em; }
@@ -324,7 +327,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 .choice .pick .inf { padding: 6px 8px; }
 .choice .pick .nm { font-size: 13px; font-weight: 800; }
 .choice .pick .ds { font-size: 9.5px; color: var(--text2); line-height: 1.35; }
-.help { font-size: 9.5px; color: var(--text2); line-height: 1.5; }
+.help { font-size: 10.5px; color: var(--text2); line-height: 1.5; }
 .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .kv b { color: var(--gold-hi); font-weight: 700; }
 .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -342,7 +345,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 .list .li .ic { width: 22px; height: 22px; border-radius: 6px; background: rgba(217,188,130,0.1); display: flex; align-items: center; justify-content: center; color: var(--gold-hi); font-size: 11px; }
 .list .li .tx { flex: 1; min-width: 0; }
 .list .li .tx small { display: block; color: var(--text3); font-size: 8.5px; }
-.journal-entry { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 10.5px; }
+.journal-entry { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
 .journal-entry small { color: var(--gold); font-size: 8.5px; margin-right: 5px; }
 .empty-note { padding: 14px; text-align: center; color: var(--text3); font-size: 10.5px; }
 @media (max-height: 360px) { :root { --hud-h: 34px; --dock-h: 46px; } .hcard { height: 96px; } }

@@ -18,6 +18,7 @@ function mkUnit(s, side, row, slot) {
     apMax: s.ap || 2, ppMax: s.pp || 1, ppKind: s.ppKind || null,
     skills: (s.skills || []).slice(), enemySkill: s.skill || null,
     tau: s.tau == null ? 0.28 : s.tau, fit: s.fit == null ? 1 : s.fit,
+    persona: s.persona || 'calm', insight: s.insight || 0,
     alive: true, downed: false, retreated: false, ap: s.ap || 2,
     buffs: { atk: 0, def: 0, spd: 0 }, poison: 0, taunt: null,
     ppUsed: {}, downedRevived: false, acted: 0, dealt: 0, healed: 0,
@@ -173,6 +174,12 @@ function pickSkill(B, u, foes, friends) {
       if (sk.kind === 'snipe' && tg[0].row === 'back') score *= 1.35;
     }
     if (score <= 0) continue;
+    // 재능·학습·성격이 판단의 정밀도와 취향을 바꾼다
+    score *= (0.82 + (u.insight || 0) * 0.10);
+    if (u.persona === 'fierce' && sk && (sk.kind === 'strike' || sk.kind === 'execute' || sk.kind === 'charge')) score *= 1.10;
+    if (u.persona === 'kind' && sk && (sk.kind === 'heal' || sk.kind === 'healAll' || sk.kind === 'revive')) score *= 1.18;
+    if (u.persona === 'calm' && sk && (sk.kind === 'buffDef' || sk.kind === 'buffAtk' || sk.kind === 'haste')) score *= 1.12;
+    if (u.persona === 'proud' && sk && sk.kind === 'snipe') score *= 1.08;
     scored.push({ sk: sk, score: score, cost: cost });
   }
   if (!scored.length) return null;
@@ -289,10 +296,14 @@ function executeSkill(B, u, picked, events, t) {
   } else if (sk.target === 'downedAlly') {
     targets = friends.filter(function (f) { return f.downed && !f.alive; }).slice(0, 1);
   } else {
-    const pool = targetable(foes, u, sk);
+    let pool = targetable(foes, u, sk);
     // 도발된 적은 도발자를 노린다
     if (u.side === 'enemy') {
-      for (let i = 0; i < foeTaunters(foes).length; i++) { /* placeholder */ }
+      const taunters = foeTaunters(B.allies);
+      if (taunters.length) {
+        const tg = taunters[0];
+        if (tg.alive && !tg.retreated) pool = [tg];
+      }
     }
     if (sk.kind === 'taunt') {
       for (let i = 0; i < foes.length; i++) if (foes[i].alive) foes[i].taunt = u.uid;

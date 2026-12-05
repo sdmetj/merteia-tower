@@ -539,6 +539,10 @@ export function clashSetup(G, patrolId, boosts) {
     if (!h || h.status === 'injured' || h.status === 'dead') continue;
     const meta = heroStats(G, h, { law: G.sanctum.law });
     meta.row = s.row;
+    meta.persona = (h.persona || [])[0] || 'calm';
+    let ins = 0;
+    for (let j = 0; j < (h.mind || []).length; j++) if (h.mind[j].kind === 'insight' && h.mind[j].floor === map.floor) ins = Math.max(ins, h.mind[j].level);
+    meta.insight = ins;
     allies.push(meta);
   }
   return {
