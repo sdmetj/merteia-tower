@@ -22,8 +22,8 @@ export const SANCTUM_LV_UP_PER_CLEAR = 0.5;
 
 // 시작 배치(비율 좌표). 배치 모드는 건물을 옮겨 저장한다.
 export const START_LAYOUT = {
-  tower: { x: 0.815, y: 0.52 }, summon: { x: 0.615, y: 0.34 }, lodging: { x: 0.135, y: 0.36 },
-  training: { x: 0.345, y: 0.55 }, mess: { x: 0.485, y: 0.63 }, forge: { x: 0.235, y: 0.68 },
-  tactics: { x: 0.705, y: 0.70 }, archive: { x: 0.445, y: 0.31 }, altar: { x: 0.885, y: 0.33 },
-  mine: { x: 0.055, y: 0.62 }, submaster: { x: 0.10, y: 0.82 }, memorial: { x: 0.925, y: 0.82 }
+  tower: { x: 0.815, y: 0.64 }, summon: { x: 0.60, y: 0.50 }, lodging: { x: 0.135, y: 0.57 },
+  training: { x: 0.345, y: 0.64 }, mess: { x: 0.485, y: 0.69 }, forge: { x: 0.235, y: 0.73 },
+  tactics: { x: 0.705, y: 0.73 }, archive: { x: 0.445, y: 0.47 }, altar: { x: 0.885, y: 0.48 },
+  mine: { x: 0.06, y: 0.72 }, submaster: { x: 0.10, y: 0.84 }, memorial: { x: 0.93, y: 0.82 }
 };

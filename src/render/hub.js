@@ -58,16 +58,16 @@ export function drawHub(ctx, W, H, G, t) {
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
 
   // 탑 실루엣 (오른쪽)
-  drawTower(ctx, W * 0.855, H * 0.30, W * 0.075, H * 0.44, now);
+  drawTower(ctx, W * 0.855, H * 0.12, W * 0.075, H * 0.48, now);
 
   // 땅
-  const ground = ctx.createLinearGradient(0, H * 0.6, 0, H);
+  const ground = ctx.createLinearGradient(0, H * 0.42, 0, H);
   ground.addColorStop(0, '#15181D');
   ground.addColorStop(1, '#0A0B0E');
   ctx.fillStyle = ground;
   ctx.beginPath();
-  ctx.moveTo(0, H * 0.66);
-  for (let x = 0; x <= W; x += W / 30) ctx.lineTo(x, H * 0.66 + Math.sin(x * 0.02) * 4);
+  ctx.moveTo(0, H * 0.46);
+  for (let x = 0; x <= W; x += W / 30) ctx.lineTo(x, H * 0.46 + Math.sin(x * 0.02) * 5);
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
 
   // 성역 바닥 판석
@@ -75,7 +75,7 @@ export function drawHub(ctx, W, H, G, t) {
   ctx.strokeStyle = 'rgba(217,188,130,0.055)';
   ctx.lineWidth = 1;
   for (let i = 0; i < 9; i++) {
-    const y = H * (0.70 + i * 0.034);
+    const y = H * (0.56 + i * 0.034);
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
   ctx.restore();
@@ -127,7 +127,7 @@ export function drawHub(ctx, W, H, G, t) {
     const h = walkers[i];
     const phase = now * 0.12 + i * 1.9;
     const cx = W * (0.28 + 0.10 * i) + Math.sin(phase) * W * 0.07;
-    const cy = H * (0.80 + 0.03 * (i % 3)) + Math.cos(phase * 1.7) * 2;
+    const cy = H * (0.82 + 0.025 * (i % 3)) + Math.cos(phase * 1.7) * 2;
     const size = Math.min(42, Math.max(28, H * 0.12));
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath(); ctx.ellipse(cx, cy + 1, size * 0.22, size * 0.06, 0, 0, Math.PI * 2); ctx.fill();
