@@ -207,7 +207,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
   const recent = [];
   for (let i = 0; i < acts.length; i++) {
     const age = (S.tick - acts[i].tick) * 100;
-    if (age <= 700) recent.push({ a: acts[i], age: age });
+    if (age <= 900) recent.push({ a: acts[i], age: age });
   }
 
   // 발밑 링 + 유닛
@@ -274,7 +274,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     const from = view.pos[a.from];
     const to = view.pos[a.to];
     if (!from || !to) continue;
-    const t = Math.min(1, it.age / 260);
+    const t = Math.min(1, it.age / 380);
     if (a.kind === 'hit') {
       const src = findUnit(S, a.from);
       const ranged = src && (src.role === 'ranged' || src.role === 'magic' || src.role === 'healer');
@@ -307,7 +307,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
         }
       }
       if (a.v) {
-        const alpha = it.age < 500 ? 1 : 1 - (it.age - 500) / 200;
+        const alpha = it.age < 650 ? 1 : 1 - (it.age - 650) / 250;
         ctx.globalAlpha = Math.max(0, alpha);
         ctx.font = '800 ' + (a.crit ? 16 : 13) + 'px "Pretendard", ui-monospace, monospace';
         ctx.textAlign = 'center';

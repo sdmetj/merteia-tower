@@ -111,9 +111,13 @@ export function mountLobby(root, app) {
         app.refresh();
         return;
       }
-      // 탭 — 시설 기능 열기
+      // 탭 — 배치 모드에서는 선택, 평소에는 기능 열기
       const f = hitFacility(app.G, p.x, p.y, layout);
-      if (f) { openFacility(app, f.id); return; }
+      if (f) {
+        if (app.editing) { ui.selected = f.id; ui.ghost = null; updateLobbyChrome(root, app); return; }
+        openFacility(app, f.id);
+        return;
+      }
     }
     if (!was) return;
     tap(app, p, layout);
@@ -247,7 +251,10 @@ export function updateLobbyChrome(root, app) {
     if (t.step === 'summon' && !t.done) {
       h += '<div class="build-top hint" style="border-color:rgba(217,188,130,.5)"><div class="t">✦ 소환진</div><div class="grow small muted">빛나는 마법진을 누르세요</div></div>';
     } else {
-      h += '<div class="stage-tip">건물을 누르면 기능이 열립니다 · 규율 ' + (REGIMES[G.master.regime] || REGIMES.balanced).short + '</div>';
+      if (!app._tipShown) {
+        app._tipShown = true;
+        h += '<div class="stage-tip">건물을 누르면 기능이 열립니다 · 규율 ' + (REGIMES[G.master.regime] || REGIMES.balanced).short + '</div>';
+      }
       if (isOpen(G, 'lobby.roomname') && !G.master.roomName) {
         h += '<button class="build-top hint" id="bdName" style="bottom:calc(var(--safe-bottom) + 92px); top:auto; border-color:rgba(217,188,130,.55)"><div class="t">이 성역의 이름을 지어주세요</div></button>';
       }

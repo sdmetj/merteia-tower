@@ -377,7 +377,7 @@ function drawGate(ctx, G, f, layout, r) {
   ctx.textAlign = 'center';
   ctx.fillText('I  ·  II  ·  III', cx, base - h * 0.08);
 
-  pendingLabels.push({ x: cx, y: r.y + r.h - 6, plaque: true, name: '탑의 문', dot: '#E47A6E', hot: true });
+  pendingLabels.push({ x: cx, y: r.y - 10, plaque: true, name: '탑의 문', dot: '#E47A6E', hot: true });
 }
 
 function drawSummonBase(ctx, f, layout, r) {

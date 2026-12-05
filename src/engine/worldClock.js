@@ -85,6 +85,13 @@ function runSortie(G, intent, ctx) {
     onBattleFail(G, floor, result.retreat);
     ctx.losses++;
   }
+  if (ev.traits && ev.traits.length > 0) {
+    for (let i = 0; i < ev.traits.length; i++) {
+      const tr = ev.traits[i];
+      pushJournal(G, ctx, { t: G.world.simT, place: '각성', kind: 'awaken', s: tr.name + ' — 특성 「' + tr.traitName + '」 각성.' });
+      G.world.bubbles.push({ heroId: tr.heroId, name: tr.name, text: '…몸이 기억하고 있어.', at: G.world.simT, kind: 'awaken' });
+    }
+  }
   if (ev.deaths.length > 0) {
     for (let i = 0; i < ev.deaths.length; i++) {
       ctx.deaths.push(ev.deaths[i]);

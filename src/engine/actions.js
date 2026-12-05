@@ -195,7 +195,7 @@ export function dispatch(G, action) {
       for (let i = 0; i < heroIds.length; i++) idSet[heroIds[i]] = true;
       events.push(ev('battle:end', {
         win: result.win, floor: floor, reward: prog && prog.reward, first: !!(prog && prog.first),
-        deaths: evs.deaths, levelups: evs.levelups, unlocks: prog ? prog.unlocks : [],
+        deaths: evs.deaths, levelups: evs.levelups, traits: evs.traits || [], unlocks: prog ? prog.unlocks : [],
         retreat: result.retreat, reason: result.reason
       }));
       if (prog && prog.unlocks && prog.unlocks.length) {
