@@ -130,10 +130,6 @@ export function createApp(G, opts) {
   }
 
   function toggleEdit(v) {
-    if (v && !isOpen(app.G, 'lobby.build')) {
-      toast('5층 보스를 넘기면 배치가 열립니다');
-      return;
-    }
     app.editing = !!v;
     if (app.editing) app.screen = 'lobby';
     refresh();

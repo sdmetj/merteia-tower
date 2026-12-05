@@ -46,7 +46,7 @@ export const TRAITS = {
 export const TRAIT_LIST = ['t_survival', 't_vanguard', 't_marksman', 't_guardian', 't_duelist', 't_iron_will', 't_blooded', 't_calm'];
 
 // 전투 경험 → 특성 각성 문턱(누적). 3개까지.
-export const TRAIT_STEPS = [140, 420, 900];
+export const TRAIT_STEPS = [90, 300, 700];
 export const TRAIT_MAX = 3;
 
 export const REGIMES = {

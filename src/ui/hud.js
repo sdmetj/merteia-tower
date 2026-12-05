@@ -13,12 +13,13 @@ const ICONS = {
 const TABS = [
   { id: 'heroes', ico: 'heroes', label: '영웅', need: 'tab.heroes' },
   { id: 'party', ico: 'party', label: '편성', need: 'tab.heroes' },
-  { id: 'lobby', ico: 'lobby', label: '배치', need: 'lobby.build' },
+  { id: 'lobby', ico: 'lobby', label: '배치', need: null },
   { id: 'log', ico: 'log', label: '일지', need: 'tab.log' }
 ];
 
 export function tabOpen(G, tab) {
   if (tab.need === 'tower.open') return G.progress.unlocks.indexOf('climb_basic') >= 0;
+  if (!tab.need) return true;
   return isOpen(G, tab.need);
 }
 

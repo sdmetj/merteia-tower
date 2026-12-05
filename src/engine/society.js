@@ -6,6 +6,8 @@ import { REGIMES, TRAITS, TRAIT_MAX } from '../data/traits.js';
 import { synergies, levelOf } from './lobby.js';
 import { grantCombatExp, addExp } from './roster.js';
 
+let currentHour = 0;
+
 const SPAR_LINES = [
   '와, 방금 봤어?',
   '한 번 더. 이번엔 진짜로.',
@@ -44,13 +46,26 @@ function pickPair(G, hour, salt, pool) {
   if (pool.length < 2) return null;
   const a = Math.floor(roll(G.seed, hour, salt, 1) * pool.length) % pool.length;
   let b = Math.floor(roll(G.seed, hour, salt, 2) * pool.length) % pool.length;
-  if (b === a) b = (b + 1) % pool.length;
+  let guard = 0;
+  while (pool[b].id === pool[a].id && guard < pool.length) { b = (b + 1) % pool.length; guard++; }
+  if (pool[b].id === pool[a].id) return null;
   return [pool[a], pool[b]];
 }
 
 function lineFor(seed, hour, salt, arr) {
   return arr[Math.floor(roll(seed, hour, salt, 9) * arr.length) % arr.length];
 }
+
+function hasBatchim(name) {
+  const t = String(name || '');
+  if (!t.length) return false;
+  const c = t.charCodeAt(t.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return false;
+  return (c - 0xAC00) % 28 !== 0;
+}
+
+function subject(name) { return name + (hasBatchim(name) ? '이' : '가'); }
+function withAnd(name) { return name + (hasBatchim(name) ? '과' : '와'); }
 
 function incompat(a, b) {
   let score = 0;
@@ -68,7 +83,7 @@ function incompat(a, b) {
 }
 
 function bubble(G, out, h, text, kind) {
-  out.bubbles.push({ heroId: h.id, name: h.name, text: text, at: G.world.simT + 1, kind: kind });
+  out.bubbles.push({ heroId: h.id, name: h.name, text: text, at: (currentHour || 1) * 3600000, kind: kind });
 }
 
 function killInSanctuary(G, h, cause, out) {
@@ -91,6 +106,7 @@ function killInSanctuary(G, h, cause, out) {
 
 // 한 시간 단위로 호출. 반환값은 일지 줄과 말풍선.
 export function societyTick(G, hour) {
+  currentHour = hour;
   const out = { lines: [], bubbles: [] };
   if (!G.progress.tutorial || !G.progress.tutorial.done) return out;
   const list = combatHeroes(G);
@@ -105,7 +121,7 @@ export function societyTick(G, hour) {
   for (let i = 0; i < syn.length; i++) if (syn[i].negative) tension += 1;
 
   // 자율 대련 — 훈련소가 있고 규율이 방임일수록 잦다.
-  const sparChance = 0.10 * regime.spar * (hasTraining ? 1.7 : 0.45) * (1 + tension * 0.25);
+  const sparChance = 0.17 * regime.spar * (hasTraining ? 1.8 : 0.55) * (1 + tension * 0.25);
   if (roll(G.seed, hour, 1, 101) < sparChance) {
     const pair = pickPair(G, hour, 11, list);
     if (pair) {
@@ -135,20 +151,16 @@ export function societyTick(G, hour) {
   }
 
   // 갈등 — 성격 충돌. 전술소·식당이 완충하고, 제단이 숙소 옆이면 불이 붙는다.
-  let conflictChance = 0.05 * regime.conflict;
-  if (hasTactics) conflictChance *= 0.55;
-  if (hasMess) conflictChance *= 0.8;
-  if (hasFountain) conflictChance *= 0.9;
+  let conflictChance = 0.12 * regime.conflict;
+  if (hasTactics) conflictChance *= 0.65;
+  if (hasMess) conflictChance *= 0.85;
+  if (hasFountain) conflictChance *= 0.95;
   conflictChance *= (1 + tension * 0.6);
   if (roll(G.seed, hour, 2, 202) < conflictChance) {
     const pair = pickPair(G, hour, 21, list);
     if (pair) {
-      let a = pair[0];
-      let b = pair[1];
-      if (incompat(a, b) === 0) {
-        // 성격이 맞아도 피로가 쌓이면 부딪힌다.
-        if ((a.fatigue || 0) < 55 && (b.fatigue || 0) < 55) { a = null; b = null; }
-      }
+      const a = pair[0];
+      const b = pair[1];
       if (a && b) {
         const bad = incompat(a, b);
         G.stats.conflicts = (G.stats.conflicts || 0) + 1;
@@ -161,12 +173,12 @@ export function societyTick(G, hour) {
           b.trust = Math.max(0, b.trust - 1);
           out.lines.push({ kind: 'conflict', place: '전술소', s: a.name + ' · ' + b.name + '의 언쟁을 규율이 제지했다. 둘 다 입을 닫았다.' });
           bubble(G, out, b, '…명령이면 명령이라고 해.', 'conflict');
-        } else if (!loose && bad < 3) {
+        } else if (!loose && bad < 2) {
           a.morale = Math.max(0, a.morale - 3);
           b.morale = Math.max(0, b.morale - 3);
           a.rel[b.id] = Math.max(-100, (a.rel[b.id] || 0) - 4);
           b.rel[a.id] = Math.max(-100, (b.rel[a.id] || 0) - 4);
-          out.lines.push({ kind: 'conflict', place: '성역', s: a.name + '와 ' + b.name + '가 말다툼했다. 사기가 조금 가라앉았다.' });
+          out.lines.push({ kind: 'conflict', place: '성역', s: withAnd(a.name) + ' ' + subject(b.name) + ' 말다툼했다. 사기가 조금 가라앉았다.' });
           bubble(G, out, a, lineFor(G.seed, hour, 23, CONFLICT_LINES), 'conflict');
         } else {
           // 사적 결투 — 부상, 낮은 확률로 사망.
