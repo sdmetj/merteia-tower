@@ -38,6 +38,11 @@
   <button data-dev="lvl">영웅 레벨 20</button>
   <button data-dev="reset">세이브 초기화</button>
 </div>
+<script>
+window.__clientErrors = [];
+window.addEventListener('error', function (e) { window.__clientErrors.push(String(e.message || e.error)); });
+window.addEventListener('unhandledrejection', function (e) { window.__clientErrors.push('promise: ' + String(e.reason)); });
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
