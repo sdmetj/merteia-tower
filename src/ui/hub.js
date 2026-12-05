@@ -2,7 +2,8 @@
 import { drawHub } from '../render/hub.js';
 import { FACILITIES, FACILITY_BY_ID, START_LAYOUT } from '../data/facilities.js';
 import { FLOORS, FLOOR_MAP, REWARD } from '../data/floors.js';
-import { QUEST_NAME, REGIMES, SCREENING, TEREHEN, ECONOMY } from '../data/balance.js';
+import { QUEST_NAME, SCREENING, TEREHEN, ECONOMY } from '../data/balance.js';
+import { REGIMES } from '../data/traits.js';
 import { JOBS } from '../data/jobs.js';
 import { ITEMS } from '../data/items.js';
 import { LAWS } from '../data/traits.js';
