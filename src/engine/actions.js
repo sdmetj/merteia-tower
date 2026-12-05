@@ -207,6 +207,8 @@ function doGift(G, action, events) {
     if (h.id === TEREHEN.id && !h.secretAwakened) {
       h.secretAwakened = true;
       h.talentKnown = true;
+      h.traits = h.traits || {};
+      h.traits.t_bloom = 1;
       h.talent = 'EX';
       h.title = TEREHEN.title;
       h.apt.command = Math.max(2, h.apt.command || 0);

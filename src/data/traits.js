@@ -9,7 +9,8 @@ export const TRAITS = {
   t_blooded: { id: 't_blooded', name: '피 묻은 검', icon: '☩', desc: '적을 베고 살아 돌아왔다. 공격 +9%.', effect: { atk: 0.09 } },
   t_calm: { id: 't_calm', name: '고요한 숨', icon: '◇', desc: '갈등 속에서도 중심을 잡는다. 마법 +7%, 저항 +5%.', effect: { mag: 0.07, res: 0.05 } },
   t_witness: { id: 't_witness', name: '목격자', icon: '◉', desc: '영상석을 오래 봤다. 회피·간파 +6%.', effect: { spd: 0.06, crit: 0.03 } },
-  t_purged: { id: 't_purged', name: '남겨진 자', icon: '✝', desc: '동료가 처분되는 것을 봤다. 공포가 몸에 남았다. 공격 +5%, 저항 −3%.', effect: { atk: 0.05, res: -0.03 } }
+  t_purged: { id: 't_purged', name: '남겨진 자', icon: '✝', desc: '동료가 처분되는 것을 봤다. 공포가 몸에 남았다. 공격 +5%, 저항 −3%.', effect: { atk: 0.05, res: -0.03 } },
+  t_bloom: { id: 't_bloom', name: '개화', icon: '❖', desc: '규격 외의 재능이 피어났다. 공격 +12%, HP +8%.', effect: { atk: 0.12, hp: 0.08 } }
 };
 
 export const TRAIT_LIST = ['t_survival', 't_vanguard', 't_marksman', 't_guardian', 't_duelist', 't_iron_will', 't_blooded', 't_calm', 't_witness', 't_purged'];
