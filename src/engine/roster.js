@@ -3,6 +3,7 @@ import { STAR_CAP, ASCEND_COST, FUSION, STAR_NAME } from '../data/balance.js';
 import { JOBS } from '../data/jobs.js';
 import { HERO_BY_ID } from '../data/heroes.js';
 import { expToNext } from './calc.js';
+import { TRAITS, TRAIT_STEPS, TRAIT_MAX } from '../data/traits.js';
 
 export function addExp(G, h, amount, log) {
   let gained = 0;
@@ -16,6 +17,41 @@ export function addExp(G, h, amount, log) {
   if (h.level >= cap) h.exp = Math.min(h.exp, expToNext(cap) - 1);
   if (gained > 0 && log) log.push({ kind: 'levelup', heroId: h.id, name: h.name, levels: gained });
   return gained;
+}
+
+// 전투·대련 경험 → 특성 각성. role/row로 후보를 정하고 결정론적으로 고른다.
+export function grantCombatExp(G, h, amount, events, opts) {
+  if (!h || amount < 0) return null;
+  h.combatExp = (h.combatExp || 0) + amount;
+  if (!h.traits) h.traits = {};
+  let idx = Object.keys(h.traits).length;
+  if (idx >= TRAIT_MAX) return null;
+  let threshold = TRAIT_STEPS[Math.min(TRAIT_STEPS.length - 1, idx)];
+  if (h.combatExp < threshold) return null;
+  const job = JOBS[h.job] || {};
+  const role = job.role || 'melee';
+  let pool;
+  if (opts && opts.spar) pool = ['t_duelist', 't_calm', 't_vanguard', 't_survival'];
+  else if (role === 'tank') pool = ['t_guardian', 't_iron_will', 't_survival', 't_vanguard'];
+  else if (role === 'ranged') pool = ['t_marksman', 't_calm', 't_survival', 't_blooded'];
+  else if (role === 'magic' || role === 'healer') pool = ['t_calm', 't_survival', 't_iron_will', 't_marksman'];
+  else pool = ['t_vanguard', 't_blooded', 't_survival', 't_duelist'];
+  let pick = null;
+  for (let i = 0; i < pool.length; i++) {
+    if (!h.traits[pool[i]]) { pick = pool[i]; break; }
+  }
+  if (!pick) return null;
+  const t = TRAITS[pick];
+  if (!t) return null;
+  h.traits[pick] = 1;
+  G.stats.awakenings = (G.stats.awakenings || 0) + 1;
+  h.morale = Math.min(100, h.morale + 4);
+  const ev = { kind: 'trait', heroId: h.id, name: h.name, trait: pick, traitName: t.name, line: t.desc };
+  if (events) {
+    if (!events.traits) events.traits = [];
+    events.traits.push(ev);
+  }
+  return ev;
 }
 
 export function canAscend(G, h) {
@@ -102,12 +138,14 @@ export function fuse(G, targetId, matIds) {
 
 // 전투 결과 반영: 성장·피로·사기·사망. 보상은 progression/economy가 준다.
 export function applyBattle(G, partyIds, result, floor) {
-  const events = { levelups: [], deaths: [], fatigue: 0 };
+  const events = { levelups: [], deaths: [], traits: [], fatigue: 0 };
   for (let i = 0; i < partyIds.length; i++) {
     const h = G.heroes[partyIds[i]];
     if (!h) continue;
     if (h.status !== 'alive') continue;
     addExp(G, h, Math.round(20 + 6 * floor), events.levelups);
+    const combatGain = Math.round(12 + 5 * floor + (result.win ? 10 : 4) + (i < 3 ? 6 : 0));
+    grantCombatExp(G, h, combatGain, events, { spar: false });
     h.fatigue = Math.min(100, h.fatigue + 8);
     h.morale = Math.max(0, Math.min(100, h.morale + (result.win ? 3 : -5)));
     for (let k = 0; k < partyIds.length; k++) {

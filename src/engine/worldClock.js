@@ -11,6 +11,7 @@ import { onBattleWin, onBattleFail, checkUnlocks } from './progression.js';
 import { resetDailyIfNeeded, gainReward } from './economy.js';
 import { decide } from './delegation.js';
 import { runBattle } from './sim.js';
+import { societyTick } from './society.js';
 
 export function tzOffset(G) {
   return G.settings && typeof G.settings.tzOffset === 'number' ? G.settings.tzOffset : 540;
@@ -105,9 +106,16 @@ function accumulate(G, from, ms, ctx) {
   const ids = Object.keys(G.heroes);
   let expEach = 0;
   if (trainLv > 0) expEach = Math.round(TRAIN_EXP_PER_HOUR * trainLv * hours * (1 + syn.trainingExp));
+  const endT = from + ms;
   for (let i = 0; i < ids.length; i++) {
     const h = G.heroes[ids[i]];
-    if (h.status !== 'alive') continue;
+    if (!h) continue;
+    if (h.status === 'injured' && h.condition && h.condition.injuryUntil <= endT) {
+      h.status = 'alive';
+      if (ctx) pushJournal(G, ctx, { t: endT, place: '숙소', s: h.name + '의 부상이 나았다.' });
+    }
+    if (h.status === 'dead') continue;
+    if (h.status !== 'alive' && h.status !== 'injured') continue;
     h.fatigue = Math.max(0, h.fatigue - hours * 4);
     if (h.fatigue < 70 && expEach > 0) addExp(G, h, expEach, null);
     h.morale = Math.max(30, Math.min(100, h.morale + hours * 0.4));
@@ -124,6 +132,17 @@ function accumulate(G, from, ms, ctx) {
   const h0 = Math.floor(from / 3600000);
   const h1 = Math.floor((from + ms) / 3600000);
   for (let hh = h0 + 1; hh <= h1; hh++) {
+    // 성역의 사회 — 자율 대련·갈등·각성. 한 시간 단위로만 흐른다.
+    const soc = societyTick(G, hh);
+    if (soc && ctx) {
+      for (let k = 0; k < soc.lines.length; k++) {
+        const line = soc.lines[k];
+        pushJournal(G, ctx, { t: hh * 3600000, place: line.place, kind: line.kind, s: line.s });
+      }
+      for (let k = 0; k < soc.bubbles.length; k++) {
+        G.world.bubbles.push(soc.bubbles[k]);
+      }
+    }
     if (hh % 2 !== 0) continue;
     const expTxt = trainLv > 0 ? ('훈련 +' + Math.round(TRAIN_EXP_PER_HOUR * trainLv * 2 * (1 + syn.trainingExp)) + ' EXP · ') : '';
     pushJournal(G, ctx, {
@@ -174,6 +193,13 @@ export function advance(G, to, opts) {
     }
   }
   if (G.world.simT > to) G.world.simT = to;
+  // 말풍선은 최근 6시간, 12개까지만 남긴다.
+  const cutoff = G.world.simT - 6 * 3600000;
+  const bub = [];
+  for (let i = 0; i < (G.world.bubbles || []).length; i++) {
+    if (G.world.bubbles[i].at >= cutoff) bub.push(G.world.bubbles[i]);
+  }
+  G.world.bubbles = bub.slice(-12);
   G.world.lastTickAt = G.world.simT;
   G.world.sorties = [];
   checkUnlocks(G);

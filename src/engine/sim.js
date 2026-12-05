@@ -16,10 +16,13 @@ function bossMul(floorDef) {
   return { hp: 3.0, atk: 1.4, name: '수호자' };
 }
 
-function place(i, side) {
-  if (side === 'ally') return { x: i % 2, y: 1 + Math.floor(i / 2) * 2 };
-  const row = i % 5;
-  return { x: 8 - (i % 2), y: row };
+// 세로 전장의 2×3 대치. 적 전열 y=2 / 후열 y=1, 아군 전열 y=4 / 후열 y=5.
+// 같은 열(x=3·4·5)에서 서로 마주 본다. range 3 이상은 후열에서도 전열을 노린다.
+function place(i, side, row) {
+  const slot = i % 3;
+  const x = 3 + slot;
+  if (side === 'ally') return { x: x, y: row === 'back' ? 5 : 4 };
+  return { x: x, y: row === 'back' ? 1 : 2 };
 }
 
 export function createBattle(setup, seed) {
@@ -45,6 +48,7 @@ export function createBattle(setup, seed) {
     interference: INTERFERENCE.start,
     buffs: { atk: 0, range: 0, dmg: 0 },
     deaths: [],
+    acts: [],
     log: [],
     damageDealt: 0,
     damageTaken: 0,
@@ -54,12 +58,17 @@ export function createBattle(setup, seed) {
   };
 
   const party = setup.party || [];
+  const formation = { front: 0, back: 0 };
   for (let i = 0; i < party.length; i++) {
     const s = party[i];
-    const p = place(i, 'ally');
+    let row = s.row;
+    if (row !== 'front' && row !== 'back') row = i < 3 ? 'front' : 'back';
+    const slot = row === 'front' ? formation.front++ : formation.back++;
+    const p = place(slot, 'ally', row);
     const u = {
       uid: i + 1, side: 'ally', name: s.name, job: s.job, role: s.role, art: s.art,
       element: s.element, level: s.level || 1, x: p.x, y: p.y,
+      row: row, slot: slot, critBonus: s.crit || 0,
       maxHp: s.hp, hp: s.hp, shield: 0, atk: s.atk, def: s.def, mag: s.mag, res: s.res,
       spd: s.spd, range: s.range, move: s.move || 1, skillIds: s.skillIds || [],
       skillCd: 30 + i * 5, skillIndex: 0, cd: 0, moveTimer: 0, alive: true,
@@ -73,14 +82,18 @@ export function createBattle(setup, seed) {
   let uid = 100;
   const eDef = floorDef.enemies || [{ id: 'slime', n: 3 }];
   let ei = 0;
+  const eFormation = { front: 0, back: 0 };
   for (let k = 0; k < eDef.length; k++) {
     const base = ENEMIES[eDef[k].id];
     for (let n = 0; n < eDef[k].n; n++) {
       const st = enemyStats(setup.floor, base, null);
-      const p = place(ei, 'enemy');
+      const row = ei < 3 ? 'front' : 'back';
+      const slot = row === 'front' ? eFormation.front++ : eFormation.back++;
+      const p = place(slot, 'enemy', row);
       S.units.push({
         uid: uid++, side: 'enemy', name: st.name, job: 'enemy', role: st.role, art: st.art,
         element: setup.floor % 6 === 0 ? 'dark' : 'earth', level: setup.floor, x: p.x, y: p.y,
+        row: row, slot: slot, critBonus: 0,
         maxHp: st.hp, hp: st.hp, shield: 0, atk: st.atk, def: st.def, mag: st.mag, res: st.res,
         spd: st.spd, range: st.range, move: 1, skill: st.skill, skillCd: 40,
         cd: 0, moveTimer: 0, alive: true, buffAtk: 0, buffRange: 0, dmgTaken: 1, taunt: 0, slow: 0, dot: null, kills: 0
@@ -94,7 +107,7 @@ export function createBattle(setup, seed) {
     const st = enemyStats(setup.floor, baseDef, boss);
     const b = {
       uid: uid++, side: 'enemy', name: boss.name, job: 'boss', role: 'boss', art: (BOSSES[floorDef.boss] && BOSSES[floorDef.boss].art) || 'mon/dragon',
-      element: 'dark', level: setup.floor, x: 7, y: 3,
+      element: 'dark', level: setup.floor, x: 5, y: 2, row: 'front', slot: 2, critBonus: 0,
       maxHp: st.hp, hp: st.hp, shield: 0, atk: st.atk, def: st.def, mag: st.mag, res: st.res,
       spd: st.spd, range: 3, move: 1, skill: 'breath', skillCd: 60, cd: 0, moveTimer: 0,
       alive: true, buffAtk: 0, buffRange: 0, dmgTaken: 1, taunt: 0, slow: 0, dot: null, kills: 0,
@@ -128,12 +141,26 @@ function applyPassive(u) {
   }
 }
 
+function pushAct(S, a) {
+  a.tick = S.tick;
+  S.acts.push(a);
+  if (S.acts.length > 60) S.acts.shift();
+}
+
 function log(S, kind, text) {
   if (S.log.length > 90) return;
   S.log.push({ t: S.tick, kind: kind, text: text });
 }
 
 function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+function hasFront(S, side) {
+  for (let i = 0; i < S.units.length; i++) {
+    const u = S.units[i];
+    if (u.side === side && u.alive && u.row === 'front') return true;
+  }
+  return false;
+}
+
 function living(S, side) {
   const out = [];
   for (let i = 0; i < S.units.length; i++) {
@@ -164,11 +191,18 @@ function chooseTarget(S, u) {
   }
   // 도발: 탱커가 도발 중이면 우선
   for (let i = 0; i < enemies.length; i++) if (enemies[i].taunt > 0) return enemies[i];
+  // 후열 보호: 전열이 살아 있으면 근접(range<=2)은 전열만 노린다.
+  let pool = enemies;
+  if ((u.range || 1) <= 2) {
+    const fronts = [];
+    for (let i = 0; i < enemies.length; i++) if (enemies[i].row === 'front') fronts.push(enemies[i]);
+    if (fronts.length) pool = fronts;
+  }
   let best = null;
   let bd = 999;
-  for (let i = 0; i < enemies.length; i++) {
-    const d = dist(u, enemies[i]);
-    if (d < bd || (d === bd && best && enemies[i].uid < best.uid)) { bd = d; best = enemies[i]; }
+  for (let i = 0; i < pool.length; i++) {
+    const d = dist(u, pool[i]);
+    if (d < bd || (d === bd && best && pool[i].uid < best.uid)) { bd = d; best = pool[i]; }
   }
   return best;
 }
@@ -198,7 +232,7 @@ function doDamage(S, u, target, stat, coef, salt) {
   let raw = attackerStat * coef * (1 - defStat / (defStat + 120 + 8 * atkLevel));
   const em = (ELEMENT_CHART[u.element] && ELEMENT_CHART[u.element][target.element]) || 1;
   raw *= em;
-  const crit = roll(S.seed, S.tick, u.uid, salt) < critChance(u.spd);
+  const crit = roll(S.seed, S.tick, u.uid, salt) < (critChance(u.spd) + (u.critBonus || 0));
   if (crit) raw *= BATTLE.critMul;
   if (u.side === 'ally') raw *= st.atk;
   if (u.buffAtk > 0) raw *= 1.15;
@@ -211,6 +245,7 @@ function doDamage(S, u, target, stat, coef, salt) {
     dmg -= absorbed;
   }
   target.hp -= dmg;
+  pushAct(S, { kind: 'hit', from: u.uid, to: target.uid, v: dmg, crit: !!crit, stat: stat, skill: u.lastSkill || null });
   if (u.side === 'ally') S.damageDealt += dmg;
   else S.damageTaken += dmg;
   if (target.hp <= 0) {
@@ -270,6 +305,9 @@ function useSkill(S, u, target) {
     if (sk.kind === 'heal') {
       const amt = Math.round(u.mag * sk.coef);
       low.hp = Math.min(low.maxHp, low.hp + amt);
+      low.healFlash = 1;
+      pushAct(S, { kind: 'heal', from: u.uid, to: low.uid, v: amt, skill: sk.name });
+      u.skillFlash = sk.name;
       log(S, 'heal', u.name + ' ' + sk.name + ' — ' + low.name + ' +' + amt);
     } else {
       low.shield += Math.round(u.mag * sk.coef + u.def * 0.5);
@@ -297,6 +335,9 @@ function useSkill(S, u, target) {
   }
   if (sk.kind === 'damage') {
     if (!target || !target.alive) return false;
+    u.lastSkill = sk.name;
+    u.skillFlash = sk.name;
+    pushAct(S, { kind: 'skill', from: u.uid, skill: sk.name, fx: sk.fx || 'slash' });
     const targets = [target];
     if (sk.target === 'area') {
       const all = living(S, 'enemy');
@@ -347,6 +388,7 @@ function enemyAct(S, u) {
       }
     }
     if (u.skill === 'breath' && u.skillCd <= 0) {
+      u.skillFlash = '브레스';
       const allies = living(S, 'ally');
       for (let i = 0; i < allies.length; i++) {
         if (dist(allies[i], u) <= 3) doDamage(S, u, allies[i], 'mag', 0.9, 21 + i);
@@ -371,6 +413,7 @@ function enemyAct(S, u) {
     doDamage(S, u, target, isMagic ? 'mag' : 'atk', 1.0, 51);
     u.cd = Math.max(6, Math.round(BATTLE.attackBaseTicks * (100 / Math.max(40, u.spd))));
   } else if (u.moveTimer <= 0) {
+    if (u.row === 'back' && hasFront(S, 'enemy')) return;
     stepToward(u, target);
     u.moveTimer = Math.max(3, Math.round(10 / (u.move || 1)));
   }
@@ -393,10 +436,12 @@ function allyAct(S, u) {
       if (useSkill(S, u, target)) { u.cd = 3; return; }
     }
     if (u.cd <= 0) {
+      u.lastSkill = null;
       doDamage(S, u, target, 'atk', 1.0, 1);
       u.cd = Math.max(5, Math.round(BATTLE.attackBaseTicks * (100 / Math.max(40, u.spd * st.spd))));
     }
   } else if (u.moveTimer <= 0) {
+    if (u.row === 'back' && hasFront(S, 'ally')) return;
     stepToward(u, target);
     u.moveTimer = Math.max(3, Math.round(10 / ((u.move || 1) * st.spd)));
   }

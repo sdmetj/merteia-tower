@@ -1,66 +1,65 @@
-import { esc, fmt, stars } from '../dom.js';
+import { esc, fmt } from '../dom.js';
 import { FLOOR_MAP, FLOOR_TYPE_NAME } from '../../data/floors.js';
 import { BOSSES } from '../../data/bosses.js';
 import { JOBS } from '../../data/jobs.js';
-import { STAR_NAME } from '../../data/balance.js';
 import { reqCP, isOpen } from '../../engine/progression.js';
 import { partyCP } from '../../engine/calc.js';
 import { todayElement } from '../../engine/economy.js';
-import { ELEMENT_NAME } from '../../data/heroes.js';
-import { HERO_BY_ID } from '../../data/heroes.js';
+import { ELEMENT_NAME, HERO_BY_ID } from '../../data/heroes.js';
+import { STAR_NAME } from '../../data/balance.js';
+
+let pickFloor = 0;
 
 export function renderTower(root, app) {
   const G = app.G;
-  const floor = G.progress.floor;
-  const def = FLOOR_MAP[floor] || FLOOR_MAP[1];
+  if (!pickFloor) pickFloor = G.progress.floor;
+  if (pickFloor > G.progress.bestFloor + 1) pickFloor = Math.min(100, G.progress.bestFloor + 1);
+  const def = FLOOR_MAP[pickFloor] || FLOOR_MAP[1];
   const pid = G.progress.partyActive || 0;
-  const ids = G.progress.parties[pid];
+  const ids = G.progress.parties[pid] || [];
   const cp = partyCP(G, ids, { synergy: 0, food: 0 });
-  const need = reqCP(floor);
+  const need = reqCP(pickFloor);
   const ratio = Math.min(1, cp / Math.max(1, need));
   const boss = def.boss ? BOSSES[def.boss] : null;
-  const cleared = G.progress.cleared.indexOf(floor) >= 0;
+  const rows = G.progress.partyRow[pid] || {};
+  const front = ids.filter(function (id) { return rows[id] === 'front'; }).slice(0, 3);
+  const back = ids.filter(function (id) { return rows[id] !== 'front'; }).slice(0, 3);
 
   let h = '';
-  h += '<div class="card">';
-  h += '<div class="row between"><div><h3>' + (boss ? '보스 ' : '') + FLOOR_TYPE_NAME[def.type] + ' · ' + floor + '층</h3><h1>' + esc(def.name) + '</h1></div>' +
-    '<div class="pill' + (boss ? ' danger' : '') + '">' + (boss ? 'BOSS' : esc(FLOOR_TYPE_NAME[def.type])) + '</div></div>';
-  h += '<div class="small muted" style="margin:4px 0 10px">' + esc(missionLine(def)) + '</div>';
-  h += '<div class="row between tiny muted"><span>파티 CP <b class="num" style="color:var(--text)">' + fmt(cp) + '</b></span><span>요구 ' + fmt(need) + '</span></div>';
-  h += '<div class="bar" style="margin:5px 0 10px"><i style="width:' + Math.round(ratio * 100) + '%;background:' + (ratio >= 1 ? 'var(--success)' : 'var(--amber)') + '"></i></div>';
+  h += '<div class="row between" style="margin-bottom:10px"><div><div class="tiny gold" style="letter-spacing:.18em">THE TOWER</div><h1 style="margin:2px 0 0">탑의 문</h1></div><button class="btn sm ghost" id="tHome">성역</button></div>';
 
-  h += '<div class="row" id="partyRow" style="gap:5px">';
-  for (let i = 0; i < 5; i++) {
-    const id = ids[i];
-    const hero = id ? G.heroes[id] : null;
-    const info = id ? HERO_BY_ID[id] : null;
-    if (hero && info) {
-      h += '<button class="slot filled" data-pick="' + esc(id) + '"><img src="assets/chars/' + esc(info.art) + '.webp" alt=""></button>';
-    } else {
-      h += '<button class="slot" data-pick="+">+</button>';
-    }
-  }
+  h += '<div class="card gold">';
+  h += '<div class="row between"><div><h3 style="margin:0">' + (boss ? 'BOSS · ' : '') + esc(FLOOR_TYPE_NAME[def.type]) + '</h3><div style="font-size:22px;font-weight:800;margin:1px 0 2px">' + pickFloor + '층 · ' + esc(def.name) + '</div></div>' +
+    '<span class="pill' + (boss ? ' danger' : '') + '">' + (boss ? 'BOSS' : esc(FLOOR_TYPE_NAME[def.type])) + '</span></div>';
+  h += '<div class="small muted" style="margin:6px 0 10px">' + esc(missionLine(def)) + '</div>';
+  h += '<div class="stat-mini"><span>파티 CP <b>' + fmt(cp) + '</b></span><span>요구 <b>' + fmt(need) + '</b></span><span>승률 <b>' + (ratio >= 1 ? '안정' : ratio >= 0.85 ? '박빙' : '위험') + '</b></span></div>';
+  h += '<div class="bar" style="margin:6px 0 10px"><i style="width:' + Math.round(ratio * 100) + '%;background:' + (ratio >= 1 ? 'linear-gradient(90deg,#4FAE86,#8FE0C0)' : 'linear-gradient(90deg,#B8955A,#F0D8A0)') + '"></i></div>';
+
+  h += '<div class="row" style="gap:6px;align-items:stretch">';
+  h += '<div class="grow"><div class="tiny muted" style="margin-bottom:3px">전열 · 보호</div><div class="row" style="gap:4px">' + slots(G, front, 'front') + '</div></div>';
   h += '</div>';
-  h += '<div class="row" style="margin-top:8px;gap:6px">';
-  h += '<button class="btn primary grow" data-act="climb"' + (ids.length === 0 ? ' disabled' : '') + '>' + (cleared ? '다시 도전' : '출격') + ' · ' + esc(def.name) + '</button>';
-  if (G.progress.unlocks.indexOf('party.slot2') >= 0) {
-    h += '<button class="btn sm" data-act="partySwitch">' + (pid + 1) + '파티</button>';
-  }
+  h += '<div class="row" style="gap:6px;margin-top:5px;align-items:stretch">';
+  h += '<div class="grow"><div class="tiny muted" style="margin-bottom:3px">후열 · 화력</div><div class="row" style="gap:4px">' + slots(G, back, 'back') + '</div></div>';
   h += '</div>';
-  if (boss && G.progress.unlocks.indexOf('battle.hint') >= 0) {
-    h += '<div class="small" style="margin-top:8px;color:var(--elf)">힌트 — ' + esc(boss.hint) + '</div>';
-  }
+  h += '<button class="btn primary wide" id="tClimb" style="margin-top:11px"' + (cp <= 0 ? ' disabled' : '') + '>출정 — ' + pickFloor + '층</button>';
+  if (boss && isOpen(G, 'battle.hint')) h += '<div class="small" style="margin-top:8px;color:var(--spirit)">힌트 — ' + esc(boss.hint) + '</div>';
+  h += '<div class="row" style="margin-top:7px;gap:6px"><button class="btn sm ghost grow" id="tParty">편성 고치기</button>' + (G.progress.unlocks.indexOf('party.slot2') >= 0 ? '<button class="btn sm ghost" id="tSwitch">' + (pid + 1) + '파티</button>' : '') + '</div>';
   h += '</div>';
 
   h += '<div class="card tight">';
-  h += '<div class="row between"><h3 style="margin:0">다음 5층</h3><span class="tiny muted">도전 가능 ' + (G.progress.bestFloor + 1) + '층</span></div>';
-  h += '<div class="list">';
-  for (let f = floor; f < floor + 5 && f <= 100; f++) {
+  h += '<div class="row between"><h3 style="margin:0">열린 층</h3><span class="tiny muted">최고 ' + (G.progress.bestFloor || 0) + '층</span></div>';
+  h += '<div class="list" style="margin-top:4px">';
+  const startF = Math.max(1, Math.min(pickFloor, G.progress.bestFloor + 1) - 2);
+  for (let f = startF; f <= Math.min(100, G.progress.bestFloor + 3); f++) {
     const d = FLOOR_MAP[f];
     if (!d) continue;
     const done = G.progress.cleared.indexOf(f) >= 0;
-    h += '<div class="item"><span class="pill' + (d.boss ? ' amber' : '') + '">' + f + '</span><div class="grow"><div class="nm">' + esc(d.name) + '</div><div class="sub">' + esc(FLOOR_TYPE_NAME[d.type]) + ' · ' + fmt(reqCP(f)) + ' CP</div></div>' +
-      (done ? '<span class="chip grey">완료</span>' : f <= G.progress.bestFloor + 1 ? '<span class="chip">열림</span>' : '<span class="chip grey">잠김</span>') + '</div>';
+    const open = f <= G.progress.bestFloor + 1;
+    const on = f === pickFloor;
+    h += '<button class="item" data-floor="' + f + '" style="' + (open ? '' : 'opacity:.4;') + (on ? 'background:rgba(217,188,130,.08);border-radius:9px;padding-left:6px;padding-right:6px' : '') + '">' +
+      '<span class="pill' + (d.boss ? ' danger' : '') + '">' + f + '</span>' +
+      '<div class="grow"><div class="nm">' + esc(d.name) + '</div><div class="sub">' + esc(FLOOR_TYPE_NAME[d.type]) + ' · ' + fmt(reqCP(f)) + ' CP</div></div>' +
+      (done ? '<span class="chip grey">완료</span>' : open ? '<span class="chip">열림</span>' : '<span class="chip grey">잠김</span>') + '</button>';
   }
   h += '</div></div>';
 
@@ -70,9 +69,8 @@ export function renderTower(root, app) {
       '<button class="btn sm amber" data-act="daydungeon">입장</button></div></div>';
   }
 
-  const preset = G.delegation.activePreset;
-  if (preset && isOpen(G, 'lobby.delegation')) {
-    h += '<div class="card tight"><div class="row between"><div><h3 style="margin:0">요정 위임 · ' + esc(preset) + '</h3><div class="small muted">오늘 전투 ' + G.delegation.today.battles + '회 · 사망 ' + G.delegation.today.deaths + '명</div></div>' +
+  if (G.delegation.activePreset && isOpen(G, 'lobby.delegation')) {
+    h += '<div class="card tight"><div class="row between"><div><h3 style="margin:0">요정 위임 · ' + esc(G.delegation.activePreset) + '</h3><div class="small muted">오늘 전투 ' + G.delegation.today.battles + '회 · 사망 ' + G.delegation.today.deaths + '명</div></div>' +
       '<button class="btn sm danger" data-act="halt">정지</button></div></div>';
   } else if (isOpen(G, 'lobby.delegation')) {
     h += '<div class="card tight"><div class="row between"><div><h3 style="margin:0">요정에게 맡기기</h3><div class="small muted">닫아도 세계는 계속 흐릅니다. 보스는 제가 안 갑니다.</div></div>' +
@@ -85,20 +83,40 @@ export function renderTower(root, app) {
     const t = e.target.closest('[data-act]');
     if (t) {
       const act = t.getAttribute('data-act');
-      if (act === 'climb') { app.startBattle(def.floor); }
-      else if (act === 'partySwitch') { app.cycleParty(); }
-      else if (act === 'delegation') { app.openDelegation(); }
-      else if (act === 'halt') { app.act({ type: 'DELEGATION_HALT' }); }
-      else if (act === 'daydungeon') { app.openDayDungeon(); }
+      if (act === 'delegation') app.openDelegation();
+      else if (act === 'halt') { app.act({ type: 'DELEGATION_HALT' }); app.refresh(); }
+      else if (act === 'daydungeon') app.openDayDungeon();
       return;
     }
-    const p = e.target.closest('[data-pick]');
-    if (p) {
-      const id = p.getAttribute('data-pick');
-      if (id === '+') app.pickPartyHero();
-      else if (G.heroes[id]) app.heroSheet(id);
+    const f = e.target.closest('[data-floor]');
+    if (f) {
+      const n = parseInt(f.getAttribute('data-floor'), 10);
+      if (n > G.progress.bestFloor + 1) { app.toast('아직 열리지 않은 층입니다'); return; }
+      pickFloor = n;
+      app.refresh();
+      return;
     }
+    const id = e.target.closest('[id]');
+    const bid = id ? id.id : '';
+    if (bid === 'tClimb') app.startBattle(pickFloor);
+    else if (bid === 'tParty') app.go('party');
+    else if (bid === 'tSwitch') app.cycleParty();
+    else if (bid === 'tHome') app.go('lobby');
+    const poke = e.target.closest('[data-pick]');
+    if (poke) { const pid2 = poke.getAttribute('data-pick'); if (pid2 && G.heroes[pid2]) app.heroSheet(pid2); }
   };
+}
+
+function slots(G, ids, row) {
+  let h = '';
+  for (let i = 0; i < 3; i++) {
+    const id = ids[i];
+    const hero = id ? G.heroes[id] : null;
+    const def = id ? HERO_BY_ID[id] : null;
+    if (hero && def) h += '<button class="slot filled" data-pick="' + esc(id) + '" style="height:52px"><img src="assets/chars/' + esc(def.art) + '.webp" alt=""><span class="nm">' + esc(hero.name) + '</span></button>';
+    else h += '<div class="slot" style="height:52px;font-size:10px;color:var(--text3)">' + (row === 'front' ? '전열' : '후열') + '</div>';
+  }
+  return h;
 }
 
 function missionLine(def) {

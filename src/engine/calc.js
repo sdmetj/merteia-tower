@@ -1,10 +1,24 @@
 // 파생 스탯·CP·적 스케일의 단일 파이프라인. 파생값은 저장하지 않는다(R-5).
 import { JOBS } from '../data/jobs.js';
 import { STAR_MULT, STAR_CAP, CP_W, ENEMY_SCALE, BATTLE } from '../data/balance.js';
+import { TRAITS } from '../data/traits.js';
 
 export function expToNext(lv) { return 40 + lv * 14; }
 
 export function statCap(starNow) { return STAR_CAP[Math.min(7, starNow)]; }
+
+// 각성한 특성의 합산 보정. 저장된 파생값이 아니라 매번 계산한다.
+export function traitBonus(h) {
+  const out = { hp: 0, atk: 0, def: 0, mag: 0, res: 0, spd: 0, crit: 0 };
+  const ids = Object.keys((h && h.traits) || {});
+  for (let i = 0; i < ids.length; i++) {
+    const t = TRAITS[ids[i]];
+    if (!t || !t.effect) continue;
+    const lv = h.traits[ids[i]] || 1;
+    for (const k in t.effect) out[k] = (out[k] || 0) + t.effect[k] * lv;
+  }
+  return out;
+}
 
 function hornMods(h) {
   if (h.horn === 'left') return { atk: 1.03, mag: 1.0 };
@@ -28,13 +42,20 @@ export function heroStats(G, h, mods) {
   if (h.status === 'injured') cond -= 0.2;
   if (h.status === 'tainted') cond = 0;
   const horn = hornMods(h);
+  const tb = traitBonus(h);
   const mul = sm * pot * syn * food * cond;
-  const hp = Math.round((60 + 9 * lv) * job.hp * mul);
-  const atk = Math.round((8 + 1.6 * lv) * job.atk * mul * horn.atk);
-  const def = Math.round((4 + 0.9 * lv) * job.def * mul);
-  const mag = h.hornCut === 'right' || h.horn === 'none' ? 0 : Math.round((8 + 1.5 * lv) * job.mag * mul * horn.mag);
-  const res = Math.round((4 + 0.8 * lv) * job.res * mul);
-  const spd = Math.round((80 + job.spd + 0.3 * lv) * (1 - (h.fatigue >= 80 ? 0.1 : 0)));
+  const tm = 1 + Math.min(0.6, tb.hp);
+  const am = 1 + Math.min(0.6, tb.atk);
+  const dm = 1 + Math.min(0.6, tb.def);
+  const mm = 1 + Math.min(0.6, tb.mag);
+  const rm = 1 + Math.min(0.6, tb.res);
+  const sm2 = 1 + Math.min(0.4, tb.spd);
+  const hp = Math.round((60 + 9 * lv) * job.hp * mul * tm);
+  const atk = Math.round((8 + 1.6 * lv) * job.atk * mul * horn.atk * am);
+  const def = Math.round((4 + 0.9 * lv) * job.def * mul * dm);
+  const mag = h.hornCut === 'right' || h.horn === 'none' ? 0 : Math.round((8 + 1.5 * lv) * job.mag * mul * horn.mag * mm);
+  const res = Math.round((4 + 0.8 * lv) * job.res * mul * rm);
+  const spd = Math.round((80 + job.spd + 0.3 * lv) * sm2 * (1 - (h.fatigue >= 80 ? 0.1 : 0)));
   const range = job.range;
   return {
     id: h.id, name: h.name, job: h.job, role: job.role, combat: job.combat,
@@ -42,7 +63,9 @@ export function heroStats(G, h, mods) {
     hp: Math.max(1, hp), atk: Math.max(1, atk), def: Math.max(0, def),
     mag: Math.max(0, mag), res: Math.max(0, res), spd: Math.max(20, spd),
     range: range, move: job.move, skillIds: h.skillIds || [],
-    fatigue: h.fatigue, morale: h.morale, trust: h.trust
+    fatigue: h.fatigue, morale: h.morale, trust: h.trust,
+    crit: tb.crit || 0, traits: Object.keys(h.traits || {}),
+    combatExp: h.combatExp || 0, status: h.status
   };
 }
 

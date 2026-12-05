@@ -155,6 +155,7 @@ export function canPlace(G, layer, id, x, y, rot, ignoreId) {
 }
 
 export function place(G, layer, id, x, y, rot) {
+  if (FACILITIES[id] && FACILITIES[id].special) return { ok: false, why: '탑의 문과 소환진은 옮길 수 있지만 새로 지을 수는 없습니다' };
   const c = canPlace(G, layer, id, x, y, rot, null);
   if (!c.ok) return c;
   const L = layerOf(G, layer);
@@ -276,15 +277,18 @@ export function startLayout(G) {
   const keys = Object.keys(START_LAYOUT.F1);
   for (let i = 0; i < keys.length; i++) {
     const id = keys[i];
+    if (!FACILITIES[id]) continue;
     const p = START_LAYOUT.F1[id];
     F1.tiles[id] = { x: p.x, y: p.y, rot: p.rot || 0 };
   }
+  F1.decor = [];
   for (let i = 0; i < START_LAYOUT.decor.length; i++) {
     const d = START_LAYOUT.decor[i];
     F1.decor.push({ id: d.id, x: d.x, y: d.y, rot: d.rot || 0 });
   }
   G.facilities = {
-    lodging: { lv: 1 }, training: { lv: 1 }, mess: { lv: 1 }, forge: { lv: 1 }, memorial: { lv: 1 }
+    lodging: { lv: 1 }, training: { lv: 1 }, mess: { lv: 1 }, forge: { lv: 1 },
+    tactics: { lv: 1 }, memorial: { lv: 1 }, altar: { lv: 1 }, fountain: { lv: 1 }
   };
 }
 

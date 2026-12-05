@@ -8,8 +8,8 @@
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0A0F18",
-  "theme_color": "#0A0F18",
+  "background_color": "#05070C",
+  "theme_color": "#05070C",
   "categories": ["games", "role-playing"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

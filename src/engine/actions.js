@@ -9,34 +9,44 @@ import { roll } from './prng.js';
 import { createBattle, step as simStep, setStance, intervene, runBattle } from './sim.js';
 import { heroStats, partyCP } from './calc.js';
 import { addHeroFromRoster } from './state.js';
-import { ascend, fuse, gift, applyBattle } from './roster.js';
+import { ascend, fuse, gift, applyBattle, addExp, grantCombatExp } from './roster.js';
 import { canEnter, onBattleWin, onBattleFail, checkUnlocks, markTutorialDone, markLobbyBuilt, setRoomName, devJumpFloor } from './progression.js';
 import { advance, clockParts } from './worldClock.js';
 import { resetDailyIfNeeded, daydungeonTickets, todayElement } from './economy.js';
 import { place, move, rotate, buildCost, canAffordCost, payCost, upgrade, facilityEffect } from './lobby.js';
 import { validatePreset, clonePreset } from './delegation.js';
 import { STAR_CAP } from '../data/balance.js';
+import { REGIMES } from '../data/traits.js';
 
 function ev(kind, payload) { return { kind: kind, payload: payload || {} }; }
 
 function combatParty(G, index) {
   const ids = G.progress.parties[index] || [];
-  const out = [];
+  const rows = G.progress.partyRow[index] || {};
+  const front = [];
+  const back = [];
   for (let i = 0; i < ids.length; i++) {
     const h = G.heroes[ids[i]];
     if (!h) continue;
     const job = JOBS[h.job];
     if (!job || !job.combat) continue;
-    if (h.status !== 'alive') continue;
-    out.push(heroStats(G, h, { synergy: 0, food: 0 }));
+    if (h.status !== 'alive' && h.status !== 'injured') continue;
+    const st = heroStats(G, h, { synergy: 0, food: 0 });
+    const row = rows[h.id] || (job.role === 'tank' || job.role === 'melee' ? 'front' : 'back');
+    st.row = row;
+    st.slot = row === 'front' ? front.length : back.length;
+    if (row === 'front' && front.length < 3) front.push(st);
+    else back.push(st);
   }
-  return out;
+  return front.concat(back);
 }
 
+// 같은 별의 미보유 풀에서 진짜 무작위로 뽑는다(시드 결정론 유지).
 function pickHeroForStar(G, star) {
   const pool = ROSTER.filter(function (r) { return r.star === star && !G.heroes[r.id]; });
   if (pool.length === 0) return null;
-  return pool[0];
+  const idx = Math.floor(roll(G.seed, G.stats.summons, 17, star) * pool.length) % pool.length;
+  return pool[idx];
 }
 
 function addSummoned(G, def) {
@@ -47,13 +57,22 @@ function addSummoned(G, def) {
   if (job && job.combat) {
     for (let pi = 0; pi < 3; pi++) {
       const party = G.progress.parties[pi];
-      if (party.length < 5 && (pi === 0 || G.progress.unlocks.indexOf('party.slot' + (pi + 1)) >= 0)) {
+      if (party.length < 6 && (pi === 0 || G.progress.unlocks.indexOf('party.slot' + (pi + 1)) >= 0)) {
         party.push(h.id);
+        if (!G.progress.partyRow[pi]) G.progress.partyRow[pi] = {};
+        G.progress.partyRow[pi][h.id] = (job.role === 'tank' || job.role === 'melee') ? 'front' : 'back';
         break;
       }
     }
   }
   return h;
+}
+
+function addTrainExp(G, h, amount) {
+  const evs = { levelups: [] };
+  addExp(G, h, amount, evs.levelups);
+  h.fatigue = Math.min(100, h.fatigue + 3);
+  return evs;
 }
 
 function doSummon(G, mode, count) {
@@ -133,7 +152,7 @@ export function dispatch(G, action) {
       const def = FLOOR_MAP[floor];
       const seed = (G.seed ^ (floor * 7919) ^ (G.stats.battles * 104729)) >>> 0;
       G.battle = createBattle({ floor: floor, type: def.type, party: party, stance: action.stance || 'hold', bestFloor: G.progress.bestFloor }, seed);
-      G.battle.heroIds = G.progress.parties[G.progress.partyActive || 0].slice();
+      G.battle.heroIds = party.map(function (p) { return p.id; });
       G.battle.floor = floor;
       events.push(ev('battle:start', { floor: floor, type: def.type, name: def.name }));
       break;
@@ -202,22 +221,46 @@ export function dispatch(G, action) {
       break;
     }
     case 'PARTY_ASSIGN': {
-      const party = G.progress.parties[action.partyIndex || 0];
+      const pi = action.partyIndex || 0;
+      const party = G.progress.parties[pi];
       const h = G.heroes[action.id];
       if (!h) break;
       const job = JOBS[h.job];
       if (!job || !job.combat) { events.push(ev('toast', { text: '비전투직은 출전할 수 없습니다' })); break; }
       const idx = party.indexOf(action.id);
-      if (idx >= 0) { party.splice(idx, 1); events.push(ev('party:changed', {})); break; }
-      if (party.length >= 5) { events.push(ev('toast', { text: '파티는 5명까지입니다' })); break; }
+      if (idx >= 0) { party.splice(idx, 1); delete G.progress.partyRow[pi][action.id]; events.push(ev('party:changed', {})); break; }
+      if (party.length >= 6) { events.push(ev('toast', { text: '파티는 6명(전열 3·후열 3)까지입니다' })); break; }
+      if (!G.progress.partyRow[pi]) G.progress.partyRow[pi] = {};
+      let row = action.row;
+      const rows = G.progress.partyRow[pi];
+      const countRow = function (r) { let n = 0; for (let k = 0; k < party.length; k++) if (rows[party[k]] === r) n++; return n; };
+      if (row !== 'front' && row !== 'back') row = (job.role === 'tank' || job.role === 'melee') ? 'front' : 'back';
+      if (countRow(row) >= 3) row = row === 'front' ? 'back' : 'front';
+      if (countRow(row) >= 3) { events.push(ev('toast', { text: '그 줄이 가득 찼습니다' })); break; }
+      rows[action.id] = row;
       party.push(action.id);
       events.push(ev('party:changed', {}));
       break;
     }
+    case 'PARTY_ROW': {
+      const pi = action.partyIndex || 0;
+      const party = G.progress.parties[pi];
+      if (party.indexOf(action.id) < 0) break;
+      const rows = G.progress.partyRow[pi] || (G.progress.partyRow[pi] = {});
+      let n = 0;
+      for (let k = 0; k < party.length; k++) if (rows[party[k]] === action.row) n++;
+      if (n >= 3) { events.push(ev('toast', { text: '그 줄이 가득 찼습니다' })); break; }
+      rows[action.id] = action.row === 'front' ? 'front' : 'back';
+      events.push(ev('party:changed', {}));
+      events.push(ev('toast', { text: action.row === 'front' ? '전열로 옮겼습니다' : '후열로 옮겼습니다' }));
+      break;
+    }
     case 'PARTY_REMOVE': {
-      const party = G.progress.parties[action.partyIndex || 0];
+      const pi = action.partyIndex || 0;
+      const party = G.progress.parties[pi];
       const idx = party.indexOf(action.id);
       if (idx >= 0) party.splice(idx, 1);
+      if (G.progress.partyRow[pi]) delete G.progress.partyRow[pi][action.id];
       events.push(ev('party:changed', {}));
       break;
     }
@@ -337,6 +380,83 @@ export function dispatch(G, action) {
         h.exp = 0;
       }
       events.push(ev('toast', { text: '영웅 레벨 조정' }));
+      break;
+    }
+    case 'REST': {
+      const today = G.delegation.today;
+      if (today.rest) { events.push(ev('toast', { text: '오늘은 이미 쉬었습니다' })); break; }
+      today.rest = true;
+      const ids = Object.keys(G.heroes);
+      let n = 0;
+      for (let i = 0; i < ids.length; i++) {
+        const h = G.heroes[ids[i]];
+        if (h.status === 'dead') continue;
+        h.fatigue = Math.max(0, h.fatigue - 35);
+        h.morale = Math.min(100, h.morale + 5);
+        n++;
+      }
+      events.push(ev('toast', { text: '숙소에서 쉬었습니다 — ' + n + '명 피로 −35' }));
+      events.push(ev('lobby:changed', {}));
+      break;
+    }
+    case 'FEAST': {
+      const today = G.delegation.today;
+      const used = today.feast || 0;
+      if (used >= 2) { events.push(ev('toast', { text: '오늘은 두 번 먹었습니다' })); break; }
+      if (G.wallet.gold < 120 || (G.wallet.food.grain || 0) < 2) { events.push(ev('toast', { text: '골드 120과 곡물 2가 필요합니다' })); break; }
+      G.wallet.gold -= 120; G.wallet.food.grain -= 2;
+      today.feast = used + 1;
+      const ids = Object.keys(G.heroes);
+      for (let i = 0; i < ids.length; i++) {
+        const h = G.heroes[ids[i]];
+        if (h.status === 'dead') continue;
+        h.morale = Math.min(100, h.morale + 12);
+        h.trust = Math.min(100, h.trust + 1);
+      }
+      events.push(ev('toast', { text: '식당에서 함께 먹었습니다 — 사기 +12' }));
+      break;
+    }
+    case 'TRAIN': {
+      const today = G.delegation.today;
+      const used = today.train || 0;
+      if (used >= 3) { events.push(ev('toast', { text: '오늘 훈련은 세 번까지입니다' })); break; }
+      if (G.wallet.gold < 150) { events.push(ev('toast', { text: '골드가 부족합니다 (150)' })); break; }
+      G.wallet.gold -= 150;
+      today.train = used + 1;
+      const pi = G.progress.partyActive || 0;
+      const party = G.progress.parties[pi] || [];
+      let n = 0;
+      for (let i = 0; i < party.length; i++) {
+        const h = G.heroes[party[i]];
+        if (!h || h.status === 'dead') continue;
+        const job = JOBS[h.job];
+        if (!job || !job.combat) continue;
+        const ev1 = [];
+        const lv = addTrainExp(G, h, 80 + 6 * (G.facilities.training ? G.facilities.training.lv : 1));
+        grantCombatExp(G, h, 10, { traits: [] }, { spar: true });
+        n++;
+      }
+      events.push(ev('toast', { text: '훈련 완료 — ' + n + '명 EXP 획득' }));
+      events.push(ev('party:changed', {}));
+      break;
+    }
+    case 'FORGE_HONE': {
+      const h = G.heroes[action.id];
+      if (!h) break;
+      if (G.wallet.gold < 250 || (G.wallet.mat.ore || 0) < 6) { events.push(ev('toast', { text: '골드 250과 광석 6이 필요합니다' })); break; }
+      if (h.potential >= 0.15) { events.push(ev('toast', { text: '더는 단련할 수 없습니다' })); break; }
+      G.wallet.gold -= 250; G.wallet.mat.ore -= 6;
+      h.potential = Math.min(0.15, Math.round((h.potential + 0.01) * 100) / 100);
+      h.morale = Math.min(100, h.morale + 2);
+      events.push(ev('toast', { text: h.name + ' 단련 — 잠재력 +1%' }));
+      break;
+    }
+    case 'REGIME_SET': {
+      const r = REGIMES[action.regime];
+      if (!r) { events.push(ev('toast', { text: '알 수 없는 규율입니다' })); break; }
+      G.master.regime = r.id;
+      events.push(ev('toast', { text: '성역 규율 — ' + r.name }));
+      events.push(ev('lobby:changed', {}));
       break;
     }
     case 'SHOP_BUY': {

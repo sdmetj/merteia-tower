@@ -6,6 +6,7 @@ import { STAR_NAME, STAR_CAP, ASCEND_COST, FUSION } from '../../data/balance.js'
 import { heroStats, heroCP, expToNext } from '../../engine/calc.js';
 import { canAscend, fusionPreview } from '../../engine/roster.js';
 import { isOpen } from '../../engine/progression.js';
+import { TRAITS, TRAIT_STEPS, TRAIT_MAX } from '../../data/traits.js';
 
 export function heroSheet(app, id) {
   const G = app.G;
@@ -40,6 +41,22 @@ export function heroSheet(app, id) {
   html += '</div>';
 
   html += '<div class="card tight"><div class="small muted">피로 ' + Math.round(h.fatigue) + ' · 사기 ' + Math.round(h.morale) + ' · 신뢰 ' + Math.round(h.trust) + ' · 잠재력 +' + Math.round(h.potential * 100) + '%</div></div>';
+
+  const tids = Object.keys(h.traits || {});
+  const nextStep = TRAIT_STEPS[Math.min(TRAIT_STEPS.length - 1, tids.length)];
+  html += '<div class="card tight"><div class="row between"><h3 style="margin:0">특성</h3><span class="tiny muted">전투 경험 ' + (h.combatExp || 0) + (tids.length < TRAIT_MAX ? ' / ' + nextStep : '') + '</span></div>';
+  if (tids.length === 0) html += '<div class="small muted" style="margin-top:4px">전투와 자율 대련으로 깨어납니다.</div>';
+  for (let i = 0; i < tids.length; i++) {
+    const t = TRAITS[tids[i]];
+    if (!t) continue;
+    html += '<div class="item"><span class="pill" style="color:var(--spirit)">' + t.icon + ' ' + esc(t.name) + '</span><div class="grow"><div class="sub">' + esc(t.desc) + '</div></div></div>';
+  }
+  if (tids.length < TRAIT_MAX) {
+    const prev = tids.length === 0 ? 0 : TRAIT_STEPS[tids.length - 1];
+    const pct = Math.max(0, Math.min(100, Math.round(((h.combatExp || 0) - prev) / Math.max(1, nextStep - prev) * 100)));
+    html += '<div class="bar" style="margin-top:7px"><i style="width:' + pct + '%;background:linear-gradient(90deg,#4FAE86,#7FD6C4)"></i></div>';
+  }
+  html += '</div>';
 
   html += '<div class="row" style="gap:6px;margin-top:8px">';
   html += '<button class="btn ' + (inParty ? 'danger' : 'primary') + ' grow" id="hParty">' + (inParty ? '파티에서 빼기' : '파티에 넣기') + '</button>';

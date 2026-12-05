@@ -2,9 +2,9 @@
 export const BATTLE_TILE = 40;
 export const BATTLE_W = 9;
 export const BATTLE_H = 7;
-export const LOBBY_TILE = 24;
-export const LOBBY_W = 16;
-export const LOBBY_H = 10;
+export const LOBBY_TILE = 40;
+export const LOBBY_W = 10;
+export const LOBBY_H = 16;
 
 export function battleTileToPx(x, y) {
   return { x: x * BATTLE_TILE + BATTLE_TILE / 2, y: y * BATTLE_TILE + BATTLE_TILE - 6 };
@@ -16,8 +16,35 @@ export function lobbyTileToPx(x, y) {
 }
 export function lobbyCanvasSize() { return { w: LOBBY_W * LOBBY_TILE, h: LOBBY_H * LOBBY_TILE }; }
 
-export function pxToLobbyTile(px, py) {
-  return { x: Math.floor(px / LOBBY_TILE), y: Math.floor(py / LOBBY_TILE) };
+// 세로 성역의 화면 배치 — HUD(위)와 도크(아래) 사이에 10×16 격자를 채운다.
+export function lobbyLayout(w, h) {
+  const top = Math.max(70, h * 0.115);
+  const bottom = h - Math.max(88, (h * 0.105));
+  let tw = w / LOBBY_W;
+  let th = (bottom - top) / LOBBY_H;
+  const maxTw = 66;
+  if (tw > maxTw) { tw = maxTw; th = Math.min(tw * 1.02, th); }
+  const gw = tw * LOBBY_W;
+  const gh = th * LOBBY_H;
+  const x0 = (w - gw) / 2;
+  const y0 = top + (bottom - top - gh) * 0.42;
+  return { w: w, h: h, tw: tw, th: th, x0: x0, y0: y0, gw: gw, gh: gh, top: top, bottom: bottom };
+}
+
+export function tileRect(layout, x, y, fw, fh) {
+  return {
+    x: layout.x0 + x * layout.tw,
+    y: layout.y0 + y * layout.th,
+    w: fw * layout.tw,
+    h: fh * layout.th
+  };
+}
+
+export function pxToTile(layout, px, py) {
+  return {
+    x: Math.floor((px - layout.x0) / layout.tw),
+    y: Math.floor((py - layout.y0) / layout.th)
+  };
 }
 
 export function fitCanvas(canvas, logicalW, logicalH, dpr) {

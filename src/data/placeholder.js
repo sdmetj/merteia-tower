@@ -15,7 +15,7 @@ export const ART_EXT = '.webp';
 
 // 영웅 art 키 (chars·chibi 공통 파일명)
 export const HERO_ARTS = [
-  'astrea', 'kaya', 'n13', 'ria', 'lize', 'n39', 'n60', 'n43', 'iseul', 'rosetta',
+  'ellen', 'lana', 'n13', 'ria', 'lize', 'n39', 'n60', 'n43', 'iseul', 'rosetta',
   'rowen', 'ruta', 'noa', 'n41', 'arin', 'luna', 'bell', 'greta', 'sera', 'mio',
   'n33', 'kanna', 'nadia', 'n46', 'n51', 'tomi', 'doti', 'moka', 'eunha', 'hina',
   'chloe', 'aria', 'n21', 'n24', 'n18', 'n25', 'n26', 'n55', 'n65', 'n56',

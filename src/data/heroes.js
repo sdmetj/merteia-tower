@@ -2,8 +2,8 @@
 // 외형은 베타 임시 대체(assets/chars, assets/chibi의 art 키). 정식 도트가 나오면 data/placeholder.js만 교체한다.
 export const ROSTER = [
   // ★5
-  { id: 'h_001', name: '엘렌', star: 5, job: 'warrior', element: 'light', horn: 'outer', origin: 'demon', persona: ['fierce', 'loyal'], skillIds: ['sk_execute', 'sk_slash'], art: 'astrea', title: '한 자루의 검' },
-  { id: 'h_002', name: '라나', star: 5, job: 'warrior', element: 'fire', horn: 'left', hornCut: 'right', origin: 'demon', persona: ['proud', 'stubborn'], skillIds: ['sk_duel', 'sk_backstab'], art: 'kaya', title: '값을 매기는 자', look: '적색 단발 · 왼뿔 + 잘린 오른뿔' },
+  { id: 'h_001', name: '엘렌', star: 5, job: 'warrior', element: 'light', horn: 'outer', origin: 'demon', persona: ['fierce', 'loyal'], skillIds: ['sk_execute', 'sk_slash'], art: 'ellen', title: '한 자루의 검' },
+  { id: 'h_002', name: '라나', star: 5, job: 'warrior', element: 'fire', horn: 'left', hornCut: 'right', origin: 'demon', persona: ['proud', 'stubborn'], skillIds: ['sk_duel', 'sk_backstab'], art: 'lana', title: '값을 매기는 자', look: '적색 단발 · 왼뿔 + 잘린 오른뿔' },
   { id: 'h_003', name: '벨로아', star: 5, job: 'knight', element: 'light', horn: 'pair', origin: 'tiasel', persona: ['kind', 'oath'], skillIds: ['sk_holy', 'sk_taunt'], art: 'n13', title: '백금의 성역' },
   { id: 'h_004', name: '리아노르', star: 5, job: 'archer', element: 'wind', horn: 'right', origin: 'tiasel', persona: ['calm', 'calculating'], skillIds: ['sk_pierce', 'sk_multishot'], art: 'ria', title: '백은의 눈' },
   // ★4
