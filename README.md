@@ -20,7 +20,7 @@
 
 ### 3. 소환 중복 버그 수정
 - `pickHeroForStar`가 `pool[0]`만 돌려주던 문제를 고쳐, 미보유 풀에서 `roll(seed, summons, 17, star)`로 **진짜 무작위** 추출합니다.
-- 10연에서 같은 영웅이 두 번 나오지 않으며, 54회 연속 소환에서도 중복 0건(시드 결정론 유지).
+- 10연에서 같은 영웅이 두 번 나오지 않으며, 43회 연속 소환에서도 중복 0건(시드 결정론 유지). 사망한 영웅은 추모록에 남고 다시 소환되지 않습니다.
 - 엘렌·라나의 HD 도트(6성)를 `assets/chars/ellen.webp`·`lana.webp`로 적용하고 초상화/카드에 사용. 치비는 기존 승인 치비 유지.
 
 ### 4. 세로 SRPG 전투 — 마스터는 관전한다
@@ -57,7 +57,7 @@ main → ui → render → engine → data      (engine은 data·engine만 impor
 - `src/ui/` DOM. 상태 변경은 `dispatch(G, action)` 한 입구
 - `src/storage/` 읽고/쓰고/옮기기만
 
-### 검증 결과 (2026-12-05, beta.8.19)
+### 검증 결과 (2026-12-05, beta.8.20)
 
 ```bash
 node tools/check-deps.mjs   # OK — 파일 54개 · 금지 토큰 0 · 순환 0 · data 함수 0
