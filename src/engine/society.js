@@ -94,6 +94,8 @@ function killInSanctuary(G, h, cause, out) {
     lastLine: lineFor(G.seed, Math.floor(G.world.simT / 3600000), h.id.length, ['…미안.', '먼저 갑니다.', '싸우지 말았어야 했는데.'])
   };
   h.status = 'dead';
+  const oi = G.order.indexOf(h.id);
+  if (oi >= 0) G.order.splice(oi, 1);
   for (let k = 0; k < G.progress.parties.length; k++) {
     const idx = G.progress.parties[k].indexOf(h.id);
     if (idx >= 0) G.progress.parties[k].splice(idx, 1);

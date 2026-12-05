@@ -165,9 +165,12 @@ export function applyBattle(G, partyIds, result, floor) {
       at: G.world.simT, partySize: partyIds.length
     };
     delete G.heroes[d.heroId];
+    const oi = G.order.indexOf(d.heroId);
+    if (oi >= 0) G.order.splice(oi, 1);
     for (let k = 0; k < 3; k++) {
       const pi = G.progress.parties[k].indexOf(d.heroId);
       if (pi >= 0) G.progress.parties[k].splice(pi, 1);
+      if (G.progress.partyRow[k]) delete G.progress.partyRow[k][d.heroId];
     }
     G.stats.deaths++;
     events.deaths.push(d.name);

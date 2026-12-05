@@ -26,7 +26,7 @@ export function renderHeroes(root, app) {
 
   h += '<div class="row between" style="margin:12px 2px 7px"><h3 style="margin:0">보유 영웅</h3><span class="tiny muted">★ 높은 순</span></div>';
   h += '<div class="hero-grid">';
-  const ids = G.order.slice().sort(function (a, b) {
+  const ids = G.order.filter(function (id) { return !!G.heroes[id]; }).sort(function (a, b) {
     const ha = G.heroes[a], hb = G.heroes[b];
     return (hb.starNow - ha.starNow) || (hb.level - ha.level);
   });

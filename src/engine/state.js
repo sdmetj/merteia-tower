@@ -122,6 +122,7 @@ export function normalize(G) {
   G.events = G.events || { pending: [], fusionGrief: 0, grievance: {}, promise: [] };
   G.journal = G.journal || [];
   G.order = G.order || Object.keys(G.heroes);
+  G.order = G.order.filter(function (id) { return !!G.heroes[id]; });
   G.dead = G.dead || {};
   G.fusionLog = G.fusionLog || [];
   G.lobby = G.lobby || { F1: { tiles: {}, decor: [] }, F2: { tiles: {}, decor: [] }, F3: null, F4: null, workers: {}, nextBuildId: 1 };
