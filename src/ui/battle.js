@@ -171,19 +171,17 @@ export function openClash(app, patrolId) {
 function renderSide(container, units, els, side) {
   const back = units.filter(function (u) { return u.row === 'back'; });
   const front = units.filter(function (u) { return u.row === 'front'; });
-  if (back.length) {
-    const lineBack = document.createElement('div');
-    lineBack.className = 'line';
-    back.forEach(function (u) { lineBack.appendChild(unitEl(u, els, side)); });
-    for (let i = back.length; i < 3; i++) lineBack.appendChild(emptySlot());
-    container.appendChild(lineBack);
-  }
-  if (front.length) {
-    const lineFront = document.createElement('div');
-    lineFront.className = 'line';
-    front.forEach(function (u) { lineFront.appendChild(unitEl(u, els, side)); });
-    for (let i = front.length; i < 3; i++) lineFront.appendChild(emptySlot());
-    container.appendChild(lineFront);
+  const rows = side === 'enemy' ? ['back', 'front'] : ['front', 'back'];
+  const groups = { back: back, front: front };
+  for (let r = 0; r < rows.length; r++) {
+    const key = rows[r];
+    const units = groups[key];
+    if (!units.length) continue;
+    const line = document.createElement('div');
+    line.className = 'line';
+    units.forEach(function (u) { line.appendChild(unitEl(u, els, side)); });
+    for (let i = units.length; i < 3; i++) line.appendChild(emptySlot());
+    container.appendChild(line);
   }
 }
 
