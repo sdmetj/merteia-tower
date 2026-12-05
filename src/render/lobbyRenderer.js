@@ -149,9 +149,9 @@ function drawTower(ctx, G, layout) {
   for (let i = 0; i < list.length; i++) if (list[i].id === 'gate') gate = list[i];
   const cx = layout.x0 + (gate ? (gate.x + 1.5) * layout.tw : layout.w / 2);
   const baseY = layout.y0 + (gate ? (gate.y + 2.4) * layout.th : layout.y0 + 80);
-  const topY = Math.max(8, layout.y0 * 0.10);
-  const bw = layout.tw * 2.35;
-  const tw = layout.tw * 1.05;
+  const topY = Math.max(58, layout.y0 * 0.40);
+  const bw = layout.tw * 2.7;
+  const tw = layout.tw * 1.35;
   const midY = topY + (baseY - topY) * 0.55;
 
   const halo = ctx.createRadialGradient(cx, baseY - (baseY - topY) * 0.55, 8, cx, baseY - (baseY - topY) * 0.55, bw * 1.5);
@@ -167,15 +167,33 @@ function drawTower(ctx, G, layout) {
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.moveTo(cx - bw / 2, baseY);
-  ctx.lineTo(cx - tw / 2 - 6, midY);
-  ctx.lineTo(cx - tw / 2, topY + 18);
-  ctx.lineTo(cx - tw * 0.18, topY);
-  ctx.lineTo(cx + tw * 0.18, topY);
-  ctx.lineTo(cx + tw / 2, topY + 18);
-  ctx.lineTo(cx + tw / 2 + 6, midY);
+  ctx.lineTo(cx - tw / 2 - 8, midY);
+  ctx.lineTo(cx - tw / 2 - 2, topY + 26);
+  ctx.lineTo(cx - tw * 0.24, topY + 6);
+  ctx.lineTo(cx, topY - 12);
+  ctx.lineTo(cx + tw * 0.24, topY + 6);
+  ctx.lineTo(cx + tw / 2 + 2, topY + 26);
+  ctx.lineTo(cx + tw / 2 + 8, midY);
   ctx.lineTo(cx + bw / 2, baseY);
   ctx.closePath();
   ctx.fill();
+  // 층별 테두리
+  const tiers = [0.18, 0.42, 0.68];
+  for (let i = 0; i < tiers.length; i++) {
+    const ty = baseY - (baseY - topY) * tiers[i];
+    const ww = bw * (1 - tiers[i] * 0.5);
+    ctx.strokeStyle = 'rgba(217,188,130,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - ww / 2, ty);
+    ctx.lineTo(cx + ww / 2, ty);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(28,38,52,0.9)';
+    for (let b = 0; b < 5; b++) {
+      const bx = cx - ww / 2 + (b + 0.5) * ww / 5;
+      ctx.fillRect(bx - 2.4, ty - 4, 4.8, 4);
+    }
+  }
   ctx.strokeStyle = 'rgba(217,188,130,0.30)';
   ctx.lineWidth = 1;
   ctx.stroke();
@@ -188,21 +206,25 @@ function drawTower(ctx, G, layout) {
     const cols = r < 4 ? 3 : 2;
     for (let c = 0; c < cols; c++) {
       const x = cx - w / 2 + w * (c + 0.5) / cols;
-      const lit = hash32(r, c, 7, 11, 13) % 100 > 43;
-      ctx.fillStyle = lit ? 'rgba(230,196,130,0.55)' : 'rgba(60,72,92,0.5)';
-      ctx.fillRect(x - 1.4, y - 2.4, 2.8, 4.4);
+      const lit = hash32(r, c, 7, 11, 13) % 100 > 38;
+      ctx.fillStyle = lit ? 'rgba(240,206,140,0.82)' : 'rgba(60,72,92,0.5)';
+      ctx.fillRect(x - 2, y - 3, 4, 5.6);
+      if (lit) {
+        ctx.fillStyle = 'rgba(240,206,140,0.16)';
+        ctx.fillRect(x - 4, y - 5, 8, 10);
+      }
     }
   }
   // 뾰족 지붕과 등불
-  ctx.strokeStyle = 'rgba(217,188,130,0.35)';
-  ctx.beginPath(); ctx.moveTo(cx, topY - 16); ctx.lineTo(cx, topY + 4); ctx.stroke();
-  const gl = ctx.createRadialGradient(cx, topY - 16, 1, cx, topY - 16, 18);
-  gl.addColorStop(0, 'rgba(228,120,110,0.75)');
+  ctx.strokeStyle = 'rgba(217,188,130,0.45)';
+  ctx.beginPath(); ctx.moveTo(cx, topY - 30); ctx.lineTo(cx, topY - 8); ctx.stroke();
+  const gl = ctx.createRadialGradient(cx, topY - 30, 1, cx, topY - 30, 26);
+  gl.addColorStop(0, 'rgba(228,120,110,0.85)');
   gl.addColorStop(1, 'rgba(228,120,110,0)');
   ctx.fillStyle = gl;
-  ctx.beginPath(); ctx.arc(cx, topY - 16, 18, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#E47A6E';
-  ctx.beginPath(); ctx.arc(cx, topY - 16, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, topY - 30, 26, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FF8A7C';
+  ctx.beginPath(); ctx.arc(cx, topY - 30, 3.2, 0, Math.PI * 2); ctx.fill();
 
   // 안개
   const fog = ctx.createLinearGradient(0, baseY - 50, 0, baseY + 20);
