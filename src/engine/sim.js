@@ -44,6 +44,7 @@ export function createBattle(setup, seed) {
     gate: null,
     npc: null,
     bossUids: [],
+    eSpawn: 0,
     interferes: { heal: INTERFERENCE.heal.uses, morale: INTERFERENCE.morale.uses, rally: INTERFERENCE.rally.uses, retreat: INTERFERENCE.retreat.uses },
     interference: INTERFERENCE.start,
     buffs: { atk: 0, range: 0, dmg: 0 },
@@ -101,6 +102,7 @@ export function createBattle(setup, seed) {
       ei++;
     }
   }
+  S.eSpawn = ei;
 
   if (S.type === 'boss' || floorDef.boss) {
     const baseDef = ENEMIES[(BOSSES[floorDef.boss] && BOSSES[floorDef.boss].base) || 'dragon'] || ENEMIES.dragon;
@@ -453,17 +455,22 @@ function spawnWaves(S) {
   while (S.waveIndex < S.waves.length && S.waves[S.waveIndex].at <= sec) {
     const wave = S.waves[S.waveIndex];
     let uid = 500 + S.waveIndex * 20;
+    let slot = (typeof S.eSpawn === 'number') ? S.eSpawn : 3;
     for (let k = 0; k < wave.list.length; k++) {
       const base = ENEMIES[wave.list[k].id];
       for (let n = 0; n < wave.list[k].n; n++) {
         const st = enemyStats(S.floor, base, null);
+        const row = slot < 3 ? 'front' : 'back';
+        const p = place(slot % 3, 'enemy', row);
+        slot++;
         S.units.push({
           uid: uid++, side: 'enemy', name: st.name, job: 'enemy', role: st.role, art: st.art,
-          element: 'earth', level: S.floor, x: 7 + (n % 2), y: (n * 2 + k) % GH,
+          element: 'earth', level: S.floor, x: p.x, y: p.y, row: row, slot: slot - 1, critBonus: 0,
           maxHp: st.hp, hp: st.hp, shield: 0, atk: st.atk, def: st.def, mag: st.mag, res: st.res,
           spd: st.spd, range: st.range, move: 1, skill: st.skill, skillCd: 40, cd: 0, moveTimer: 0,
           alive: true, buffAtk: 0, buffRange: 0, dmgTaken: 1, taunt: 0, slow: 0, dot: null, kills: 0
         });
+        S.eSpawn = slot;
       }
     }
     log(S, 'wave', '웨이브 ' + (S.waveIndex + 1));
