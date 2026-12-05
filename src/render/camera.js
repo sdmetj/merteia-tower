@@ -20,7 +20,7 @@ export function lobbyCanvasSize() { return { w: LOBBY_W * LOBBY_TILE, h: LOBBY_H
 export function lobbyLayout(w, h) {
   const top = Math.max(90, h * 0.185);
   const bottom = h - Math.max(92, (h * 0.11));
-  let tw = w / LOBBY_W;
+  let tw = w / (LOBBY_W + 0.4);
   let th = (bottom - top) / LOBBY_H;
   const maxTw = 66;
   if (tw > maxTw) { tw = maxTw; th = Math.min(tw * 1.02, th); }

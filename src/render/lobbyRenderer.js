@@ -9,6 +9,7 @@ import { HERO_BY_ID } from '../data/heroes.js';
 import { hash32 } from '../engine/prng.js';
 
 const cache = { key: '', canvas: null, w: 0, h: 0, dpr: 1 };
+let pendingLabels = [];
 const walk = { actors: [], key: '' };
 const bubbles = { seen: {} };
 const particles = [];
@@ -304,9 +305,9 @@ function drawBuilding(ctx, G, f, layout) {
   if (ready(img)) {
     const iw = img.naturalWidth || 1;
     const ih = img.naturalHeight || 1;
-    let ww = r.w * 1.12;
+    let ww = r.w * 0.96;
     let hh = ww * ih / iw;
-    const maxH = r.h * 1.75 + 26;
+    const maxH = r.h * 1.38 + 20;
     if (hh > maxH) { hh = maxH; ww = hh * iw / ih; }
     const x = r.x + (r.w - ww) / 2;
     const y = r.y + r.h - hh + 2;
@@ -330,18 +331,17 @@ function drawBuilding(ctx, G, f, layout) {
   // 레벨 표시
   if (def.lvMax > 1) {
     ctx.fillStyle = 'rgba(5,8,13,0.82)';
-    rr(ctx, r.x + 3, r.y + 3, 24, 13, 6);
+    rr(ctx, r.x + 5, r.y + r.h - 19, 24, 13, 6);
     ctx.fill();
     ctx.strokeStyle = 'rgba(217,188,130,0.35)';
     ctx.stroke();
     ctx.fillStyle = '#D9BC82';
     ctx.font = '700 8px ui-monospace, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('L' + lv, r.x + 7, r.y + 12.5);
+    ctx.fillText('L' + lv, r.x + 9, r.y + r.h - 9.5);
   }
 
-  const labelY = Math.max(layout.y0 + 10, topY - 7);
-  pill(ctx, r.x + r.w / 2, labelY, def.name, { dot: f.id === 'summon' ? '#7FD6C4' : '#D9BC82' });
+  pendingLabels.push({ x: r.x + r.w / 2, y: Math.max(layout.y0 + 16, topY - 8), stem: topY, name: def.name, dot: '#D9BC82' });
 }
 
 function drawGate(ctx, G, f, layout, r) {
@@ -389,7 +389,7 @@ function drawGate(ctx, G, f, layout, r) {
   ctx.textAlign = 'center';
   ctx.fillText('I  ·  II  ·  III', cx, base - h * 0.08);
 
-  pill(ctx, cx, r.y - 4, '탑의 문', { dot: '#E47A6E', hot: true });
+  pendingLabels.push({ x: cx, y: Math.max(layout.y0 + 16, r.y - 6), stem: r.y, name: '탑의 문', dot: '#E47A6E', hot: true });
 }
 
 function drawSummonBase(ctx, f, layout, r) {
@@ -418,7 +418,7 @@ function drawSummonBase(ctx, f, layout, r) {
   ctx.fillStyle = 'rgba(217,188,130,0.10)';
   ctx.beginPath(); ctx.arc(0, 0, rad * 0.92, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  pill(ctx, cx, r.y - 4, '소환진', { dot: '#7FD6C4', hot: true });
+  pendingLabels.push({ x: cx, y: Math.max(layout.y0 + 16, r.y - 6), stem: r.y, name: '소환진', dot: '#7FD6C4', hot: true });
 }
 
 const PROPS = [
@@ -500,12 +500,15 @@ function drawDecor(ctx, d, layout) {
     return;
   }
   if (d.id === 'flower') {
-    ctx.fillStyle = 'rgba(40,62,52,0.85)';
-    ctx.fillRect(r.x + 2, r.y + 3, r.w - 4, r.h - 4);
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(217,188,130,0.7)' : 'rgba(160,190,170,0.55)';
+    ctx.fillStyle = 'rgba(28,44,36,0.55)';
+    rr(ctx, r.x + 4, r.y + 5, r.w - 8, r.h - 10, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(127,214,196,0.12)';
+    ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(217,188,130,0.55)' : 'rgba(150,180,160,0.45)';
       ctx.beginPath();
-      ctx.arc(r.x + 5 + i * (r.w - 10) / 3, r.y + 6 + (i % 2) * 3, 1.6, 0, Math.PI * 2);
+      ctx.arc(r.x + 7 + (i % 2) * (r.w - 14), r.y + 9 + i * (r.h - 18) / 4, 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
     return;
@@ -538,6 +541,7 @@ function drawDecor(ctx, d, layout) {
 
 // 건물 + 장식 + 영웅을 y 순서로 그리는 게 아니라, 건물/장식은 캐시에 한 번에 그린다.
 function drawStatic(ctx, G, layout) {
+  pendingLabels = [];
   drawSky(ctx, G, layout);
   drawTower(ctx, G, layout);
   drawGround(ctx, G, layout);
@@ -552,6 +556,17 @@ function drawStatic(ctx, G, layout) {
     if (objs[i].kind === 'f') drawBuilding(ctx, G, objs[i].d, layout);
     else if (objs[i].kind === 'd') drawDecor(ctx, objs[i].d, layout);
     else drawProp(ctx, objs[i].d, layout);
+  }
+  // 라벨은 건물 위에 따로 그려 지붕에 가리지 않게 한다.
+  for (let i = 0; i < pendingLabels.length; i++) {
+    const l = pendingLabels[i];
+    ctx.strokeStyle = 'rgba(217,188,130,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(l.x, l.y);
+    ctx.lineTo(l.x, Math.min(l.y + 14, l.stem));
+    ctx.stroke();
+    pill(ctx, l.x, l.y, l.name, { dot: l.dot, hot: l.hot });
   }
   // 비네트
   const vg = ctx.createRadialGradient(layout.w / 2, layout.h * 0.52, layout.h * 0.18, layout.w / 2, layout.h * 0.52, layout.h * 0.72);
