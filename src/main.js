@@ -8,6 +8,7 @@ import { clockParts } from './engine/worldClock.js';
 
 const DAY = 86400000;
 let saveTimer = null;
+let stopping = false;
 
 function nowMs() { return Date.now(); }
 
@@ -25,6 +26,7 @@ function boot() {
   window.__toast = toast;
 
   const debounced = function (state) {
+    if (stopping) return;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { save(state); }, 800);
   };
@@ -32,6 +34,8 @@ function boot() {
   const app = createApp(G, {
     save: function (state) { debounced(state); },
     onNewGame: function () {
+      stopping = true;
+      if (saveTimer) clearTimeout(saveTimer);
       try {
         localStorage.removeItem('pmu.save.v1');
         localStorage.removeItem('pmu.save.bak');
@@ -54,6 +58,7 @@ function boot() {
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      if (stopping) return;
       G.world.lastTickAt = G.world.simT;
       save(G);
     } else {
