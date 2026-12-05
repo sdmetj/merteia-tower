@@ -333,7 +333,7 @@ export function dispatch(G, action) {
     case 'DEV_LEVEL': {
       for (const id in G.heroes) {
         const h = G.heroes[id];
-        h.level = Math.min(STAR_CAP[h.starNow], (action.level || 20));
+        h.level = STAR_CAP[h.starNow];
         h.exp = 0;
       }
       events.push(ev('toast', { text: '영웅 레벨 조정' }));

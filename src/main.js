@@ -53,6 +53,7 @@ function boot() {
     }
   });
   window.__app = app;
+  if (G.progress.tutorial.done) setTimeout(function () { app.showUnlockQueue(); }, 400);
 
   // 오프라인 정산 — 닫혀 있던 시간만큼 세계를 흘린다.
   const gap = now - (G.world.lastTickAt || now);
