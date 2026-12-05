@@ -148,8 +148,15 @@ export function dispatch(G, action) {
       const floor = action.floor || G.progress.floor;
       const enter = canEnter(G, floor);
       if (!enter.ok) { events.push(ev('toast', { text: enter.why })); break; }
-      const party = combatParty(G, G.progress.partyActive || 0);
+      const pi = G.progress.partyActive || 0;
+      const party = combatParty(G, pi);
       if (party.length === 0) { events.push(ev('toast', { text: '출전할 전투직이 없습니다' })); break; }
+      const rows = G.progress.partyRow[pi] || {};
+      for (let i = 0; i < party.length; i++) {
+        const p = party[i];
+        const r = rows[p.id];
+        p.row = (r === 'front' || r === 'back') ? r : ((p.role === 'tank' || p.role === 'melee') ? 'front' : 'back');
+      }
       const def = FLOOR_MAP[floor];
       const seed = (G.seed ^ (floor * 7919) ^ (G.stats.battles * 104729)) >>> 0;
       G.battle = createBattle({ floor: floor, type: def.type, party: party, stance: action.stance || 'hold', bestFloor: G.progress.bestFloor }, seed);

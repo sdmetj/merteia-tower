@@ -258,12 +258,14 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
       ctx.fillStyle = 'rgba(127,214,196,0.8)';
       ctx.fillRect(p.x - hpW / 2, hpY - 3, hpW * Math.min(1, u.shield / u.maxHp), 1.4);
     }
-    // 이름
-    ctx.font = (u.isBoss ? '700 11px' : '600 9.5px') + ' "Pretendard", -apple-system, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isAlly ? 'rgba(220,230,245,0.85)' : 'rgba(240,180,170,0.85)';
-    const label = u.name + (u.isBoss ? '  P' + u.phase : '');
-    ctx.fillText(label, p.x, hpY - 5);
+    // 이름 — 아군과 보스만. 잡몹은 HP 바로 읽는다.
+    if (isAlly || u.isBoss) {
+      ctx.font = (u.isBoss ? '700 11px' : '600 9.5px') + ' "Pretendard", -apple-system, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isAlly ? 'rgba(220,230,245,0.85)' : 'rgba(240,180,170,0.9)';
+      const label = u.name + (u.isBoss ? '  P' + u.phase : '');
+      ctx.fillText(label, p.x, hpY - 5);
+    }
   }
 
   // 타격 / 투사체 / 숫자
@@ -375,10 +377,10 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(5,8,13,0.7)';
-    ctx.fillRect(w * 0.25, h * 0.27, w * 0.5, 24);
+    ctx.fillRect(w * 0.25, h * 0.225, w * 0.5, 24);
     ctx.fillStyle = '#D9BC82';
     ctx.font = '800 12px "Pretendard", system-ui, sans-serif';
-    ctx.fillText('WAVE ' + S.waveIndex, w * 0.5, h * 0.27 + 16);
+    ctx.fillText('WAVE ' + S.waveIndex, w * 0.5, h * 0.225 + 16);
     ctx.globalAlpha = 1;
   }
 
