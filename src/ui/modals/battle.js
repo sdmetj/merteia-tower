@@ -18,7 +18,7 @@ export function openBattle(app) {
   const allies = S.units.filter(function (u) { return u.side === 'ally'; });
   node.innerHTML =
     '<div class="bhead">' +
-      '<div class="grow"><b>' + S.floor + '층 · ' + esc(S.missionName) + '</b><div class="tiny muted" id="bObj">' + esc(objective(S)) + '</div></div>' +
+      '<div class="grow"><b>' + S.floor + '층 · ' + esc(S.missionName) + '</b><div class="tiny muted" id="bObj">' + esc(objective(S)) + ' · 관전 중</div></div>' +
       '<span class="pill" id="bTime">0.0초</span>' +
       '<button class="btn sm" id="bSpeed">1×</button>' +
       '<button class="btn sm danger" id="bFlee">후퇴</button>' +
@@ -29,10 +29,9 @@ export function openBattle(app) {
       '<div class="stance-row" id="bStance">' + stanceList.map(function (s) {
         return '<button data-stance="' + s.id + '">' + esc(s.name) + '</button>';
       }).join('') + '</div>' +
-      '<div class="cmd-row" id="bCmd">' + cmdList.map(function (c) {
+      (cmdList.length ? '<div class="cmd-row" id="bCmd">' + cmdList.map(function (c) {
         return '<button data-cmd="' + c.id + '"><b>' + esc(c.name) + '</b><span>' + c.cost + ' · ' + c.uses + '회</span></button>';
-      }).join('') + '<button data-cmd="none" disabled style="opacity:.55"><b>자율</b><span>관전 중</span></button>' +
-      '</div>' +
+      }).join('') + '</div>' : '') +
     '</div>';
   document.body.appendChild(node);
 
@@ -172,7 +171,8 @@ export function openBattle(app) {
     for (let i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
   };
 
-  node.querySelector('#bCmd').onclick = function (e) {
+  const cmdRow = node.querySelector('#bCmd');
+  if (cmdRow) cmdRow.onclick = function (e) {
     const b = e.target.closest('[data-cmd]');
     if (!b) return;
     const id = b.getAttribute('data-cmd');

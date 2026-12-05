@@ -112,7 +112,7 @@ button { font-family: inherit; color: inherit; border: 0; background: none; curs
 .screen { position: absolute; inset: 0; overflow: hidden; }
 .screen.panel {
   overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding: calc(var(--safe-top) + 72px) 13px calc(var(--safe-bottom) + 94px);
+  padding: calc(var(--safe-top) + 86px) 13px calc(var(--safe-bottom) + 94px);
 }
 .screen.panel::-webkit-scrollbar { width: 0; }
 h1 { font-size: 21px; margin: 2px 0 3px; letter-spacing: -0.01em; font-weight: 800; }

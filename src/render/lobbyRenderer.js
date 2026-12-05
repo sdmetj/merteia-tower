@@ -305,9 +305,9 @@ function drawBuilding(ctx, G, f, layout) {
   if (ready(img)) {
     const iw = img.naturalWidth || 1;
     const ih = img.naturalHeight || 1;
-    let ww = r.w * 0.96;
+    let ww = r.w * 0.90;
     let hh = ww * ih / iw;
-    const maxH = r.h * 1.38 + 20;
+    const maxH = r.h * 1.04;
     if (hh > maxH) { hh = maxH; ww = hh * iw / ih; }
     const x = r.x + (r.w - ww) / 2;
     const y = r.y + r.h - hh + 2;
@@ -341,7 +341,7 @@ function drawBuilding(ctx, G, f, layout) {
     ctx.fillText('L' + lv, r.x + 9, r.y + r.h - 9.5);
   }
 
-  pendingLabels.push({ x: r.x + r.w / 2, y: Math.max(layout.y0 + 16, topY - 8), stem: topY, name: def.name, dot: '#D9BC82' });
+  pendingLabels.push({ x: r.x + r.w / 2, y: r.y - 2, stem: r.y + 10, name: def.name, dot: '#D9BC82' });
 }
 
 function drawGate(ctx, G, f, layout, r) {

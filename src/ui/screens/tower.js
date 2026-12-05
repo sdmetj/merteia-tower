@@ -26,7 +26,7 @@ export function renderTower(root, app) {
   const back = ids.filter(function (id) { return rows[id] !== 'front'; }).slice(0, 3);
 
   let h = '';
-  h += '<div class="row between" style="margin-bottom:10px"><div><div class="tiny gold" style="letter-spacing:.18em">THE TOWER</div><h1 style="margin:2px 0 0">탑의 문</h1></div><button class="btn sm ghost" id="tHome">성역</button></div>';
+  h += '<div style="margin-bottom:10px"><div class="tiny gold" style="letter-spacing:.18em">THE TOWER</div><h1 style="margin:2px 0 0">탑의 문</h1></div>';
 
   h += '<div class="card gold">';
   h += '<div class="row between"><div><h3 style="margin:0">' + (boss ? 'BOSS · ' : '') + esc(FLOOR_TYPE_NAME[def.type]) + '</h3><div style="font-size:22px;font-weight:800;margin:1px 0 2px">' + pickFloor + '층 · ' + esc(def.name) + '</div></div>' +
@@ -101,7 +101,6 @@ export function renderTower(root, app) {
     if (bid === 'tClimb') app.startBattle(pickFloor);
     else if (bid === 'tParty') app.go('party');
     else if (bid === 'tSwitch') app.cycleParty();
-    else if (bid === 'tHome') app.go('lobby');
     const poke = e.target.closest('[data-pick]');
     if (poke) { const pid2 = poke.getAttribute('data-pick'); if (pid2 && G.heroes[pid2]) app.heroSheet(pid2); }
   };

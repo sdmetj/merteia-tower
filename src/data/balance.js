@@ -71,7 +71,7 @@ export const ENEMY_SCALE = { hp: 0.24, atk: 0.10, def: 0.08, spd: 0.004 };
 export const BATTLE = {
   tickMs: 100,
   decisionTicks: 5,
-  attackBaseTicks: 12,
+  attackBaseTicks: 18,
   critBase: 0.05,
   critMul: 1.5,
   allyStart: 30

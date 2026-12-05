@@ -134,14 +134,15 @@ function drawField(ctx, S, w, h) {
 }
 
 function unitPos(u, w, h) {
+  const s = u.slot || 0;
+  const col = [0.22, 0.5, 0.78][Math.min(2, s % 3)];
+  const extra = Math.floor(s / 3) * 0.045;
   if (u.side === 'ally') {
-    const y = u.row === 'back' ? 0.72 : 0.58;
-    const x = [0.22, 0.5, 0.78][Math.min(2, u.slot || 0)];
-    return { x: w * x, y: h * y, scale: u.row === 'back' ? 0.9 : 1 };
+    const y = (u.row === 'back' ? 0.80 : 0.66) - extra;
+    return { x: w * col, y: h * y, scale: u.row === 'back' ? 0.92 : 1 };
   }
-  const y = u.row === 'back' ? 0.36 : 0.44;
-  const x = [0.22, 0.5, 0.78][Math.min(2, u.slot || 0)];
-  return { x: w * x, y: h * y, scale: u.isBoss ? 1.7 : (u.row === 'back' ? 0.92 : 1) };
+  const y = (u.row === 'back' ? 0.36 : 0.49) + extra;
+  return { x: w * col, y: h * y, scale: u.isBoss ? 1.7 : (u.row === 'back' ? 0.94 : 1) };
 }
 
 function bar(ctx, x, y, w, h, ratio, color, bg) {
@@ -190,7 +191,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     if (!u.alive) continue;
     const isAlly = u.side === 'ally';
     const sc = (u.isBoss ? 1.7 : u.row === 'back' ? 0.9 : 1);
-    const size = (isAlly ? 46 : u.isBoss ? 84 : 42) * (u.isBoss ? 1 : sc);
+    const size = (isAlly ? 52 : u.isBoss ? 92 : 46) * (u.isBoss ? 1 : sc);
     // 그림자
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
@@ -245,16 +246,35 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     if (!from || !to) continue;
     const t = Math.min(1, it.age / 260);
     if (a.kind === 'hit') {
+      const src = findUnit(S, a.from);
+      const ranged = src && (src.role === 'ranged' || src.role === 'magic' || src.role === 'healer');
       if (t < 1) {
-        // 무기 궤적
-        ctx.strokeStyle = a.crit ? 'rgba(255,210,130,0.95)' : 'rgba(235,240,255,0.55)';
-        ctx.lineWidth = a.crit ? 2.6 : 1.6;
-        ctx.beginPath();
-        const mx = (from.x + to.x) / 2 + (to.x - from.x) * 0.1;
-        const my = (from.y + to.y) / 2 - 18;
-        ctx.moveTo(from.x, from.y - 24);
-        ctx.quadraticCurveTo(mx, my, to.x, to.y - 18);
-        ctx.stroke();
+        if (ranged) {
+          // 투사체
+          const px = from.x + (to.x - from.x) * t;
+          const py = from.y + (to.y - from.y) * t - 18;
+          ctx.fillStyle = a.crit ? '#FFD98A' : '#E9EEF9';
+          ctx.beginPath();
+          ctx.arc(px, py, a.crit ? 3.4 : 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(235,240,255,0.30)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y - 18);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        } else {
+          // 근접 — 대상 위 짧은 검기
+          ctx.strokeStyle = a.crit ? 'rgba(255,210,130,0.95)' : 'rgba(235,240,255,0.65)';
+          ctx.lineWidth = a.crit ? 3 : 2;
+          ctx.beginPath();
+          ctx.arc(to.x, to.y - 20, 16 + t * 6, -1.2, 0.7);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.beginPath();
+          ctx.arc(to.x, to.y - 20, 22 + t * 8, -1.1, 0.6);
+          ctx.stroke();
+        }
       }
       if (a.v) {
         const alpha = it.age < 500 ? 1 : 1 - (it.age - 500) / 200;
@@ -317,6 +337,11 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(127,214,196,0.55)';
   ctx.fillText('자율 전투', 10, 16);
+}
+
+function findUnit(S, uid) {
+  for (let i = 0; i < S.units.length; i++) if (S.units[i].uid === uid) return S.units[i];
+  return null;
 }
 
 function isEnemyUid(S, uid) {

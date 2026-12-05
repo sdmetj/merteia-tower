@@ -103,9 +103,11 @@ export function enemyStats(floor, def, bossMul) {
   const k = floor - 1;
   const hpMul = bossMul ? bossMul.hp : 1;
   const atkMul = bossMul ? bossMul.atk : 1;
+  // 초반 3층은 조금 더 버티게 — 관전할 시간을 준다.
+  const early = floor <= 2 ? 3.0 : floor <= 5 ? 2.0 : 1;
   return {
     name: def.name, art: def.art, role: def.role, range: def.range,
-    hp: Math.round(def.hp * 1.8 * (1 + ENEMY_SCALE.hp * k) * hpMul),
+    hp: Math.round(def.hp * 1.8 * (1 + ENEMY_SCALE.hp * k) * hpMul * early),
     atk: Math.round(def.atk * 0.85 * (1 + ENEMY_SCALE.atk * k) * atkMul),
     def: Math.round(def.def * (1 + ENEMY_SCALE.def * k)),
     mag: Math.round((def.mag || 0) * (1 + ENEMY_SCALE.atk * k) * atkMul),
