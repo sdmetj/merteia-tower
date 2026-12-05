@@ -13,6 +13,65 @@ function seeded(n) {
   return x - Math.floor(x);
 }
 
+
+function drawPine(ctx, x, y, h, tint) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(x, y + 2, h * 0.20, h * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = tint || '#0E1A16';
+  for (let i = 0; i < 3; i++) {
+    const w = h * (0.26 - i * 0.05);
+    const yy = y - h * (0.18 + i * 0.24);
+    ctx.beginPath(); ctx.moveTo(x, yy - h * 0.34); ctx.lineTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(150,175,140,0.08)';
+  ctx.beginPath(); ctx.moveTo(x, y - h * 0.92); ctx.lineTo(x - h * 0.08, y - h * 0.55); ctx.lineTo(x + h * 0.02, y - h * 0.55); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawPlaza(ctx, W, H, now) {
+  const cx = W * 0.46, cy = H * 0.80;
+  ctx.save();
+  const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, W * 0.34);
+  g.addColorStop(0, 'rgba(217,188,130,0.10)');
+  g.addColorStop(1, 'rgba(217,188,130,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.36, H * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(217,188,130,0.13)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.24, H * 0.085, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.15, H * 0.052, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * W * 0.15, cy + Math.sin(a) * H * 0.052);
+    ctx.lineTo(cx + Math.cos(a) * W * 0.24, cy + Math.sin(a) * H * 0.085);
+    ctx.stroke();
+  }
+  // fountain
+  ctx.fillStyle = 'rgba(30,38,52,0.9)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.045, H * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(127,214,196,0.35)';
+  ctx.beginPath(); ctx.ellipse(cx, cy - 2, W * 0.032, H * 0.014, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const t = (now * 0.6 + i * 1.3) % 1;
+    ctx.fillStyle = 'rgba(150,220,205,' + (0.35 * (1 - t)) + ')';
+    ctx.fillRect(cx - 1, cy - 4 - t * 14, 1.5, 2);
+  }
+  // paths
+  ctx.strokeStyle = 'rgba(217,188,130,0.07)';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  const paths = [[0.815, 0.64, 0.55, 0.78], [0.60, 0.50, 0.50, 0.78], [0.135, 0.57, 0.40, 0.80], [0.345, 0.64, 0.40, 0.79]];
+  for (let i = 0; i < paths.length; i++) {
+    const p = paths[i];
+    ctx.beginPath(); ctx.moveTo(W * p[0], H * p[1]);
+    ctx.quadraticCurveTo(W * (p[0] + p[2]) / 2, H * (p[1] + p[3]) / 2 - 8, W * p[2], H * p[3]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawHub(ctx, W, H, G, t) {
   const now = t / 1000;
   // 하늘
@@ -79,6 +138,11 @@ export function drawHub(ctx, W, H, G, t) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
   ctx.restore();
+
+  drawPlaza(ctx, W, H, now);
+  const trees = [[0.025, 0.44, 30], [0.29, 0.42, 26], [0.735, 0.42, 22], [0.985, 0.46, 32], [0.985, 0.66, 26], [0.02, 0.88, 28]];
+  trees.sort(function (a, b) { return a[1] - b[1]; });
+  for (let i = 0; i < trees.length; i++) drawPine(ctx, W * trees[i][0], H * trees[i][1], trees[i][2], '#0C1613');
 
   // 건물 — y 순 정렬
   const list = FACILITIES.filter(function (f) {

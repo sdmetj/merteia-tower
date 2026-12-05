@@ -88,7 +88,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 }
 #dock button {
   flex: 1; height: 42px; border-radius: 12px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 1px; font-size: 9.5px; color: var(--text2); position: relative;
+  justify-content: center; gap: 1px; font-size: 10px; color: #B7BFCE; position: relative;
 }
 #dock button svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 #dock button.on { color: var(--gold-hi); background: rgba(217,188,130,0.12); box-shadow: inset 0 0 0 1px rgba(217,188,130,0.24); }
@@ -103,7 +103,7 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
   min-width: 44px; min-height: 44px; padding: 0; color: var(--text);
 }
 .bld .lb {
-  margin-top: 1px; font-size: 9px; color: var(--gold-hi); white-space: nowrap;
+  margin-top: 1px; font-size: 9.5px; color: var(--gold-hi); white-space: nowrap;
   padding: 1px 5px; border-radius: 999px; background: rgba(5,8,13,0.75);
   border: 1px solid rgba(217,188,130,0.24); text-shadow: 0 1px 2px #000;
 }
