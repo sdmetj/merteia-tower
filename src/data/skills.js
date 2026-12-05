@@ -1,35 +1,71 @@
-// 스킬 정의 — 순수 상수. 계수·쿨다운(100ms 틱)만 갖고, 실행은 engine/sim.js.
+// 스킬 정의 — 순수 상수. 실행은 engine/clash.js.
+// stat: atk|mag / ap: 소모 행동력 / target: enemy|row|allEnemies|ally|lowestAlly|allAllies|self
 export const SKILLS = {
-  sk_slash: { id: 'sk_slash', name: '참격', kind: 'damage', stat: 'atk', coef: 1.7, cd: 45, range: 1, target: 'enemy', fx: 'slash' },
-  sk_whirl: { id: 'sk_whirl', name: '회전베기', kind: 'damage', stat: 'atk', coef: 1.15, cd: 60, range: 1, target: 'area', fx: 'slash' },
-  sk_charge: { id: 'sk_charge', name: '돌진', kind: 'damage', stat: 'atk', coef: 1.4, cd: 70, range: 4, target: 'enemy', dash: true, fx: 'slash' },
-  sk_execute: { id: 'sk_execute', name: '처형', kind: 'damage', stat: 'atk', coef: 2.0, cd: 65, range: 1, target: 'enemy', execute: true, fx: 'slash' },
-  sk_quake: { id: 'sk_quake', name: '대지강타', kind: 'damage', stat: 'atk', coef: 1.0, cd: 80, range: 1, target: 'area', fx: 'quake' },
-  sk_duel: { id: 'sk_duel', name: '값을 매기는 자', kind: 'damage', stat: 'atk', coef: 2.1, cd: 75, range: 1, target: 'enemy', fx: 'slash' },
+  sk_slash: { id: 'sk_slash', name: '참격', kind: 'strike', stat: 'atk', coef: 1.65, ap: 1, range: 1, target: 'enemy', fx: 'slash', desc: '전열을 벤다.' },
+  sk_execute: { id: 'sk_execute', name: '처형', kind: 'execute', stat: 'atk', coef: 2.35, ap: 2, range: 1, target: 'enemy', fx: 'slash', desc: 'HP가 낮은 적에게 더 아프다.' },
+  sk_taunt: { id: 'sk_taunt', name: '도발', kind: 'taunt', stat: 'def', coef: 0, ap: 1, range: 3, target: 'allEnemies', fx: 'ring', desc: '적의 표적을 자신에게 묶고 방어를 올린다.' },
+  sk_shieldwall: { id: 'sk_shieldwall', name: '방패벽', kind: 'buffDef', stat: 'def', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'shield', desc: '아군 전원의 방어를 1라운드 올린다.' },
+  sk_pierce: { id: 'sk_pierce', name: '관통 사격', kind: 'pierce', stat: 'atk', coef: 1.45, ap: 2, range: 4, target: 'row', fx: 'arrow', desc: '같은 열의 전열·후열을 함께 꿴다.' },
+  sk_volley: { id: 'sk_volley', name: '다중 사격', kind: 'aoe', stat: 'atk', coef: 0.78, ap: 2, range: 4, target: 'allEnemies', fx: 'arrow', desc: '모든 적에게 화살을 뿌린다.' },
+  sk_snipe: { id: 'sk_snipe', name: '급소', kind: 'snipe', stat: 'atk', coef: 1.95, ap: 2, range: 9, target: 'enemy', fx: 'arrow', desc: '전열을 무시하고 후열을 노린다.' },
+  sk_poisonArrow: { id: 'sk_poisonArrow', name: '독사', kind: 'poison', stat: 'atk', coef: 1.05, ap: 1, range: 3, target: 'enemy', fx: 'arrow', desc: '독을 남긴다.' },
+  sk_fireball: { id: 'sk_fireball', name: '화염', kind: 'aoe', stat: 'mag', coef: 1.25, ap: 2, range: 3, target: 'allEnemies', fx: 'fire', desc: '밀집한 적을 태운다.' },
+  sk_frost: { id: 'sk_frost', name: '빙결', kind: 'slow', stat: 'mag', coef: 1.35, ap: 1, range: 3, target: 'enemy', fx: 'frost', desc: '적의 속도를 떨어뜨린다.' },
+  sk_curse: { id: 'sk_curse', name: '쇠약', kind: 'debuff', stat: 'mag', coef: 0.9, ap: 2, range: 3, target: 'allEnemies', fx: 'hex', desc: '적의 공격을 낮춘다.' },
+  sk_plague: { id: 'sk_plague', name: '독안개', kind: 'poison', stat: 'mag', coef: 0.75, ap: 2, range: 3, target: 'allEnemies', fx: 'hex', desc: '모든 적에게 독을 남긴다.' },
+  sk_heal: { id: 'sk_heal', name: '치유', kind: 'heal', stat: 'mag', coef: 1.9, ap: 1, range: 9, target: 'lowestAlly', fx: 'heal', desc: '가장 다친 아군을 낫게 한다.' },
+  sk_bless: { id: 'sk_bless', name: '축복', kind: 'buffAtk', stat: 'mag', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'holy', desc: '아군 공격을 올린다.' },
+  sk_revive: { id: 'sk_revive', name: '부활', kind: 'revive', stat: 'mag', coef: 0.45, ap: 3, range: 9, target: 'downedAlly', fx: 'holy', desc: '전투당 1회 쓰러진 자를 일으킨다.' },
+  sk_sanctuary: { id: 'sk_sanctuary', name: '성역', kind: 'healAll', stat: 'mag', coef: 0.95, ap: 2, range: 0, target: 'allAllies', fx: 'holy', desc: '모든 아군을 회복한다.' },
+  sk_formation: { id: 'sk_formation', name: '진형', kind: 'buffDef', stat: 'def', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'shield', desc: '부대를 묶어 방어를 올린다.' },
+  sk_rally: { id: 'sk_rally', name: '집결', kind: 'haste', stat: 'def', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'ring', desc: '아군 속도를 올린다.' },
+  sk_charge: { id: 'sk_charge', name: '돌격', kind: 'charge', stat: 'atk', coef: 1.6, ap: 2, range: 4, target: 'enemy', fx: 'slash', desc: '후열에도 닿는 돌격.' },
+  sk_flank: { id: 'sk_flank', name: '측면', kind: 'snipe', stat: 'atk', coef: 1.35, ap: 1, range: 2, target: 'enemy', fx: 'slash', desc: '전열을 돌아 후열을 친다.' },
+  sk_firebomb: { id: 'sk_firebomb', name: '화염병', kind: 'aoe', stat: 'atk', coef: 0.95, ap: 2, range: 3, target: 'allEnemies', fx: 'fire', desc: '불을 붙인다.' },
+  sk_repair: { id: 'sk_repair', name: '수리', kind: 'heal', stat: 'mag', coef: 1.1, ap: 1, range: 1, target: 'lowestAlly', fx: 'heal', desc: '장비를 고쳐 아군을 돕는다.' },
+  sk_meal: { id: 'sk_meal', name: '비상식량', kind: 'healAll', stat: 'mag', coef: 0.55, ap: 1, range: 0, target: 'allAllies', fx: 'heal', desc: '한 끼로 기운을 낸다.' },
+  sk_bloom: { id: 'sk_bloom', name: '개화·십자백안', kind: 'bloom', stat: 'atk', coef: 2.6, ap: 2, range: 2, target: 'enemy', fx: 'holy', breakDef: 0.4, desc: '감춰진 재능이 피어난다. 방어를 40% 무시한다.' },
 
-  sk_taunt: { id: 'sk_taunt', name: '도발', kind: 'taunt', stat: 'def', coef: 0, cd: 85, range: 3, target: 'area', fx: 'ring' },
-  sk_guard: { id: 'sk_guard', name: '수호', kind: 'shield', stat: 'def', coef: 0.45, cd: 75, range: 4, target: 'lowestAlly', fx: 'ring' },
-  sk_holy: { id: 'sk_holy', name: '백금의 성역', kind: 'shield', stat: 'def', coef: 0.35, cd: 90, range: 9, target: 'allAllies', fx: 'ring' },
-  sk_bulwark: { id: 'sk_bulwark', name: '철벽', kind: 'passive', stat: 'def', coef: 0.18, cd: 0, range: 0, target: 'self', fx: 'none' },
+  sk_whirl: { id: 'sk_whirl', name: '회전베기', kind: 'aoe', stat: 'atk', coef: 0.9, ap: 2, range: 1, target: 'allEnemies', fx: 'slash', desc: '주위를 벤다.' },
+  sk_quake: { id: 'sk_quake', name: '대지강타', kind: 'aoe', stat: 'atk', coef: 0.85, ap: 2, range: 1, target: 'allEnemies', fx: 'quake', desc: '땅을 내리친다.' },
+  sk_duel: { id: 'sk_duel', name: '결투 선언', kind: 'strike', stat: 'atk', coef: 2.1, ap: 2, range: 1, target: 'enemy', fx: 'slash', desc: '값을 매긴다.' },
+  sk_backstab: { id: 'sk_backstab', name: '급소 찌르기', kind: 'snipe', stat: 'atk', coef: 1.6, ap: 1, range: 2, target: 'enemy', fx: 'slash', desc: '후열을 노린다.' },
+  sk_multishot: { id: 'sk_multishot', name: '연사', kind: 'aoe', stat: 'atk', coef: 0.7, ap: 2, range: 4, target: 'allEnemies', fx: 'arrow', desc: '여러 발을 쏜다.' },
+  sk_meteor: { id: 'sk_meteor', name: '유성', kind: 'aoe', stat: 'mag', coef: 1.35, ap: 3, range: 3, target: 'allEnemies', fx: 'fire', desc: '큰 불덩이를 떨어뜨린다.' },
+  sk_poison: { id: 'sk_poison', name: '독 칼날', kind: 'poison', stat: 'atk', coef: 1.0, ap: 1, range: 1, target: 'enemy', fx: 'hex', desc: '독을 남긴다.' },
+  sk_chain: { id: 'sk_chain', name: '연쇄 번개', kind: 'aoe', stat: 'mag', coef: 0.95, ap: 2, range: 3, target: 'allEnemies', fx: 'bolt', desc: '번개가 이어진다.' },
+  sk_holy: { id: 'sk_holy', name: '성광', kind: 'healAll', stat: 'mag', coef: 0.7, ap: 2, range: 0, target: 'allAllies', fx: 'holy', desc: '빛으로 아군을 감싼다.' },
+  sk_guard: { id: 'sk_guard', name: '수비 태세', kind: 'buffDef', stat: 'def', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'shield', desc: '방어를 올린다.' },
+  sk_bulwark: { id: 'sk_bulwark', name: '방벽', kind: 'buffDef', stat: 'def', coef: 0, ap: 1, range: 0, target: 'allAllies', fx: 'shield', desc: '방벽을 세운다.' },
 
-  sk_pierce: { id: 'sk_pierce', name: '관통사격', kind: 'damage', stat: 'atk', coef: 1.75, cd: 50, range: 5, target: 'enemy', fx: 'arrow' },
-  sk_multishot: { id: 'sk_multishot', name: '다중사격', kind: 'damage', stat: 'atk', coef: 0.85, cd: 65, range: 5, target: 'spread', hits: 3, fx: 'arrow' },
-  sk_volley: { id: 'sk_volley', name: '일제사격', kind: 'damage', stat: 'atk', coef: 0.75, cd: 80, range: 5, target: 'area', fx: 'arrow' },
-
-  sk_backstab: { id: 'sk_backstab', name: '급소', kind: 'damage', stat: 'atk', coef: 1.95, cd: 55, range: 1, target: 'enemy', fx: 'slash' },
-  sk_poison: { id: 'sk_poison', name: '독침', kind: 'damage', stat: 'atk', coef: 0.9, cd: 60, range: 2, target: 'enemy', dot: 6, fx: 'bolt' },
-  sk_drain: { id: 'sk_drain', name: '흡혈', kind: 'damage', stat: 'atk', coef: 1.3, cd: 70, range: 1, target: 'enemy', lifesteal: 0.5, fx: 'slash' },
-
-  sk_fireball: { id: 'sk_fireball', name: '화염구', kind: 'damage', stat: 'mag', coef: 1.7, cd: 55, range: 4, target: 'enemy', fx: 'fire' },
-  sk_frost: { id: 'sk_frost', name: '서리진', kind: 'damage', stat: 'mag', coef: 1.2, cd: 60, range: 4, target: 'area', slow: 0.3, fx: 'ice' },
-  sk_chain: { id: 'sk_chain', name: '연쇄번개', kind: 'damage', stat: 'mag', coef: 1.15, cd: 70, range: 4, target: 'spread', hits: 3, fx: 'bolt' },
-  sk_meteor: { id: 'sk_meteor', name: '유성', kind: 'damage', stat: 'mag', coef: 1.3, cd: 95, range: 4, target: 'area', fx: 'fire' },
-
-  sk_heal: { id: 'sk_heal', name: '치유', kind: 'heal', stat: 'mag', coef: 2.0, cd: 45, range: 4, target: 'lowestAlly', fx: 'heal' },
-  sk_bless: { id: 'sk_bless', name: '축복', kind: 'buff', stat: 'atk', coef: 0.2, cd: 90, range: 9, target: 'allAllies', fx: 'ring' },
-  sk_smite: { id: 'sk_smite', name: '성광', kind: 'damage', stat: 'mag', coef: 1.5, cd: 60, range: 4, target: 'enemy', fx: 'light' },
-  sk_revive: { id: 'sk_revive', name: '부활', kind: 'revive', stat: 'mag', coef: 0.5, cd: 0, range: 9, target: 'deadAlly', fx: 'heal' },
-  sk_mend: { id: 'sk_mend', name: '재생', kind: 'heal', stat: 'mag', coef: 0.9, cd: 70, range: 9, target: 'allAllies', fx: 'heal' }
+  e_bolt: { id: 'e_bolt', name: '마탄', kind: 'strike', stat: 'mag', coef: 1.4, ap: 1, range: 4, target: 'enemy', fx: 'bolt', desc: '원거리 마탄' },
+  e_breath: { id: 'e_breath', name: '브레스', kind: 'aoe', stat: 'mag', coef: 1.5, ap: 2, range: 4, target: 'allEnemies', fx: 'fire', desc: '전장을 태운다' },
+  e_heal: { id: 'e_heal', name: '암흑 치유', kind: 'heal', stat: 'mag', coef: 1.6, ap: 1, range: 9, target: 'lowestAlly', fx: 'heal', desc: '부하를 낫게 한다' },
+  e_curse: { id: 'e_curse', name: '저주', kind: 'debuff', stat: 'mag', coef: 1.0, ap: 1, range: 4, target: 'enemy', fx: 'hex', desc: '공격을 낮춘다' },
+  e_poison: { id: 'e_poison', name: '독 포자', kind: 'poison', stat: 'mag', coef: 0.8, ap: 1, range: 2, target: 'enemy', fx: 'hex', desc: '독을 남긴다' }
 };
 
-export const SKILL_LIST = ['sk_slash', 'sk_whirl', 'sk_charge', 'sk_execute', 'sk_quake', 'sk_duel', 'sk_taunt', 'sk_guard', 'sk_holy', 'sk_bulwark', 'sk_pierce', 'sk_multishot', 'sk_volley', 'sk_backstab', 'sk_poison', 'sk_drain', 'sk_fireball', 'sk_frost', 'sk_chain', 'sk_meteor', 'sk_heal', 'sk_bless', 'sk_smite', 'sk_revive', 'sk_mend'];
+export const JOB_SKILLS = {
+  swordsman: ['sk_slash', 'sk_execute'],
+  guardian: ['sk_taunt', 'sk_shieldwall'],
+  archer: ['sk_pierce', 'sk_volley'],
+  hunter: ['sk_snipe', 'sk_poisonArrow'],
+  sorcerer: ['sk_fireball', 'sk_frost'],
+  hexer: ['sk_curse', 'sk_plague'],
+  priest: ['sk_heal', 'sk_bless'],
+  cleric: ['sk_revive', 'sk_sanctuary'],
+  knight: ['sk_formation', 'sk_rally'],
+  rider: ['sk_charge', 'sk_flank'],
+  smith: ['sk_firebomb', 'sk_repair'],
+  cook: ['sk_meal']
+};
+
+// PP 반응 — 조건은 스킬에 내장. 유저가 짜지 않는다.
+export const JOB_PP = {
+  guardian: { id: 'pp_cover', name: '엄호', desc: '아군이 맞으면 30% 피해를 대신 받는다.' },
+  archer: { id: 'pp_counter', name: '반격', desc: '공격당하면 40% 위력으로 되쏜다.' },
+  priest: { id: 'pp_mend', name: '응급 치유', desc: '라운드마다 가장 다친 아군을 조금 낫게 한다.' },
+  knight: { id: 'pp_bulwark', name: '방패벽', desc: '같은 열 아군의 받는 피해를 10% 줄인다.' },
+  cleric: { id: 'pp_revive', name: '소생', desc: '전투당 1회, 쓰러진 아군을 25% HP로 일으킨다.' },
+  hunter: { id: 'pp_pursuit', name: '추격', desc: '적이 후열로 숨으면 한 번 더 노린다.' }
+};

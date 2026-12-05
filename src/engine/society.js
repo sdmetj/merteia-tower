@@ -1,234 +1,236 @@
-// 성역의 살아있는 사회 — 자율 대련·갈등·사적 결투·특성 각성.
-// 월드 클럭이 시간을 흘릴 때만 호출된다. 모든 확률은 시드 결정론(roll)을 쓴다.
-import { roll } from './prng.js';
+// 대기실 정치 — 파벌·텃세·결투·처분·서브마스터. 살아 있는 성역.
+import { SOCIETY, TEREHEN } from '../data/balance.js';
+import { PERSONA_TONE, PERSONA_NAME } from '../data/heroes.js';
 import { JOBS } from '../data/jobs.js';
-import { REGIMES, TRAITS, TRAIT_MAX } from '../data/traits.js';
-import { synergies, levelOf } from './lobby.js';
-import { grantCombatExp, addExp } from './roster.js';
+import { LAWS } from '../data/traits.js';
+import { rng } from './prng.js';
+import { log, removeHero, aliveHeroes } from './state.js';
 
-let currentHour = 0;
+const FACTION_NAMES = {
+  hot: ['붉은 무리', '들불의 패거리', '검은 낙인'],
+  cool: ['잿빛 회랑', '차가운 손', '그림자 값'],
+  soft: ['부엌 사람들', '온기의 무리', '작은 성가'],
+  order: ['옛 맹세', '성벽의 사람들', '규율의 자리']
+};
 
-const SPAR_LINES = [
-  '와, 방금 봤어?',
-  '한 번 더. 이번엔 진짜로.',
-  '…아직 안 끝났어.',
-  '네 발놀림, 어디서 배웠어?',
-  '숨이 차네. 좋은데.'
-];
-const CONFLICT_LINES = [
-  '그 말, 다시 해 봐.',
-  '네가 뭘 안다고.',
-  '나는 그렇게 안 싸워.',
-  '명령이면 명령이라고 해.',
-  '…됐어. 혼자 할게.'
-];
-
-function aliveHeroes(G) {
-  const out = [];
-  for (let i = 0; i < G.order.length; i++) {
-    const h = G.heroes[G.order[i]];
-    if (h && h.status !== 'dead') out.push(h);
-  }
-  return out;
-}
-
-function combatHeroes(G) {
-  const out = [];
-  const list = aliveHeroes(G);
-  for (let i = 0; i < list.length; i++) {
-    const job = JOBS[list[i].job];
-    if (job && job.combat) out.push(list[i]);
-  }
-  return out;
-}
-
-function pickPair(G, hour, salt, pool) {
-  if (pool.length < 2) return null;
-  const a = Math.floor(roll(G.seed, hour, salt, 1) * pool.length) % pool.length;
-  let b = Math.floor(roll(G.seed, hour, salt, 2) * pool.length) % pool.length;
-  let guard = 0;
-  while (pool[b].id === pool[a].id && guard < pool.length) { b = (b + 1) % pool.length; guard++; }
-  if (pool[b].id === pool[a].id) return null;
-  return [pool[a], pool[b]];
-}
-
-function lineFor(seed, hour, salt, arr) {
-  return arr[Math.floor(roll(seed, hour, salt, 9) * arr.length) % arr.length];
-}
-
-function hasBatchim(name) {
-  const t = String(name || '');
-  if (!t.length) return false;
-  const c = t.charCodeAt(t.length - 1);
-  if (c < 0xAC00 || c > 0xD7A3) return false;
-  return (c - 0xAC00) % 28 !== 0;
-}
-
-function subject(name) { return name + (hasBatchim(name) ? '이' : '가'); }
-function withAnd(name) { return name + (hasBatchim(name) ? '과' : '와'); }
-
-function incompat(a, b) {
-  let score = 0;
-  const pa = a.persona || [];
-  const pb = b.persona || [];
-  const has = function (p, x) { return p.indexOf(x) >= 0; };
-  if (has(pa, 'fierce') && has(pb, 'timid')) score += 2;
-  if (has(pb, 'fierce') && has(pa, 'timid')) score += 2;
-  if (has(pa, 'proud') && has(pb, 'proud')) score += 2;
-  if (has(pa, 'mad') || has(pb, 'mad')) score += 2;
-  if ((has(pa, 'stubborn') && has(pb, 'lazy')) || (has(pb, 'stubborn') && has(pa, 'lazy'))) score += 1;
-  if (has(pa, 'kind') && has(pb, 'mad')) score += 1;
-  if ((has(pa, 'cunning') && has(pb, 'oath')) || (has(pb, 'cunning') && has(pa, 'oath'))) score += 1;
-  return score;
-}
-
-function bubble(G, out, h, text, kind) {
-  out.bubbles.push({ heroId: h.id, name: h.name, text: text, at: (currentHour || 1) * 3600000, kind: kind });
-}
-
-function killInSanctuary(G, h, cause, out) {
-  if (!G.dead[h.id]) G.stats.deaths = (G.stats.deaths || 0) + 1;
-  G.dead[h.id] = {
-    id: h.id, name: h.name, star: h.star, starNow: h.starNow, job: h.job,
-    floor: 0, cause: cause, at: G.world.simT,
-    lastLine: lineFor(G.seed, Math.floor(G.world.simT / 3600000), h.id.length, ['…미안.', '먼저 갑니다.', '싸우지 말았어야 했는데.'])
-  };
-  h.status = 'dead';
-  const oi = G.order.indexOf(h.id);
-  if (oi >= 0) G.order.splice(oi, 1);
-  for (let k = 0; k < G.progress.parties.length; k++) {
-    const idx = G.progress.parties[k].indexOf(h.id);
-    if (idx >= 0) G.progress.parties[k].splice(idx, 1);
-    if (G.progress.partyRow[k]) delete G.progress.partyRow[k][h.id];
-  }
-  G.stats.duels = (G.stats.duels || 0) + 1;
-  out.lines.push({ kind: 'death', place: '성역', s: h.name + ' — 성역의 결투 끝에 사망. 추모록에 기록했습니다.' });
-  bubble(G, out, h, '…', 'death');
-}
-
-// 한 시간 단위로 호출. 반환값은 일지 줄과 말풍선.
-export function societyTick(G, hour) {
-  currentHour = hour;
-  const out = { lines: [], bubbles: [] };
-  if (!G.progress.tutorial || !G.progress.tutorial.done) return out;
-  const list = combatHeroes(G);
-  if (list.length < 2) return out;
-  const regime = REGIMES[G.master.regime] || REGIMES.balanced;
-  const hasTraining = levelOf(G, 'training') > 0;
-  const hasTactics = levelOf(G, 'tactics') > 0;
-  const hasMess = levelOf(G, 'mess') > 0;
-  const hasFountain = levelOf(G, 'fountain') > 0;
-  const syn = synergies(G, 1);
-  let tension = 0;
-  for (let i = 0; i < syn.length; i++) if (syn[i].negative) tension += 1;
-
-  // 자율 대련 — 훈련소가 있고 규율이 방임일수록 잦다.
-  const sparChance = 0.17 * regime.spar * (hasTraining ? 1.8 : 0.55) * (1 + tension * 0.25);
-  if (roll(G.seed, hour, 1, 101) < sparChance) {
-    const pair = pickPair(G, hour, 11, list);
-    if (pair) {
-      const a = pair[0];
-      const b = pair[1];
-      const ja = JOBS[a.job] || {};
-      const jb = JOBS[b.job] || {};
-      const pa = (ja.atk || 1) * (1 + a.level / 40) + a.sparWins * 0.2;
-      const pb = (jb.atk || 1) * (1 + b.level / 40) + b.sparWins * 0.2;
-      const ra = roll(G.seed, hour, 12, 1);
-      const winner = (ra * (pa + pb) < pa) ? a : b;
-      const loser = winner === a ? b : a;
-      winner.sparWins = (winner.sparWins || 0) + 1;
-      const gainW = 10 + Math.round(roll(G.seed, hour, 13, 1) * 8);
-      const gainL = 6 + Math.round(roll(G.seed, hour, 13, 2) * 6);
-      grantCombatExp(G, winner, gainW, null, { spar: true });
-      grantCombatExp(G, loser, gainL, null, { spar: true });
-      winner.fatigue = Math.min(100, winner.fatigue + 2);
-      loser.fatigue = Math.min(100, loser.fatigue + 3);
-      winner.morale = Math.min(100, winner.morale + 2);
-      G.stats.spars = (G.stats.spars || 0) + 1;
-      const verb = roll(G.seed, hour, 14, 1) < 0.5 ? '대련에서 눌렀다' : '대련을 받아냈다';
-      out.lines.push({ kind: 'spar', place: '광장', s: a.name + ' · ' + b.name + ' 자율 대련 — ' + subject(winner.name) + ' ' + verb + '. 둘 다 전투 경험을 얻었다.' });
-      bubble(G, out, loser, lineFor(G.seed, hour, 15, SPAR_LINES), 'spar');
-      if (roll(G.seed, hour, 16, 1) < 0.35) bubble(G, out, winner, lineFor(G.seed, hour, 17, SPAR_LINES), 'spar');
-    }
-  }
-
-  // 갈등 — 성격 충돌. 전술소·식당이 완충하고, 제단이 숙소 옆이면 불이 붙는다.
-  let conflictChance = 0.12 * regime.conflict;
-  if (hasTactics) conflictChance *= 0.65;
-  if (hasMess) conflictChance *= 0.85;
-  if (hasFountain) conflictChance *= 0.95;
-  conflictChance *= (1 + tension * 0.6);
-  if (roll(G.seed, hour, 2, 202) < conflictChance) {
-    const pair = pickPair(G, hour, 21, list);
-    if (pair) {
-      const a = pair[0];
-      const b = pair[1];
-      if (a && b) {
-        const bad = incompat(a, b);
-        G.stats.conflicts = (G.stats.conflicts || 0) + 1;
-        const strict = G.master.regime === 'strict';
-        const loose = G.master.regime === 'loose';
-        if (strict && roll(G.seed, hour, 22, 1) < 0.75) {
-          a.morale = Math.max(0, a.morale - 2);
-          b.morale = Math.max(0, b.morale - 2);
-          a.trust = Math.max(0, a.trust - 1);
-          b.trust = Math.max(0, b.trust - 1);
-          out.lines.push({ kind: 'conflict', place: '전술소', s: a.name + ' · ' + b.name + '의 언쟁을 규율이 제지했다. 둘 다 입을 닫았다.' });
-          bubble(G, out, b, '…명령이면 명령이라고 해.', 'conflict');
-        } else if (!loose && bad < 2) {
-          a.morale = Math.max(0, a.morale - 3);
-          b.morale = Math.max(0, b.morale - 3);
-          a.rel[b.id] = Math.max(-100, (a.rel[b.id] || 0) - 4);
-          b.rel[a.id] = Math.max(-100, (b.rel[a.id] || 0) - 4);
-          out.lines.push({ kind: 'conflict', place: '성역', s: withAnd(a.name) + ' ' + subject(b.name) + ' 말다툼했다. 사기가 조금 가라앉았다.' });
-          bubble(G, out, a, lineFor(G.seed, hour, 23, CONFLICT_LINES), 'conflict');
-        } else {
-          // 사적 결투 — 부상, 낮은 확률로 사망.
-          const injA = 2 + Math.floor(roll(G.seed, hour, 24, 1) * 4);
-          const injB = 2 + Math.floor(roll(G.seed, hour, 24, 2) * 4);
-          a.status = 'injured'; a.condition.injuryUntil = G.world.simT + injA * 3600000;
-          b.status = 'injured'; b.condition.injuryUntil = G.world.simT + injB * 3600000;
-          a.fatigue = Math.min(100, a.fatigue + 12);
-          b.fatigue = Math.min(100, b.fatigue + 12);
-          a.morale = Math.max(0, a.morale - 6);
-          b.morale = Math.max(0, b.morale - 6);
-          a.rel[b.id] = Math.max(-100, (a.rel[b.id] || 0) - 12);
-          b.rel[a.id] = Math.max(-100, (b.rel[a.id] || 0) - 12);
-          grantCombatExp(G, a, 8, null, { spar: true });
-          grantCombatExp(G, b, 8, null, { spar: true });
-          const deathRoll = roll(G.seed, hour, 25, 1);
-          const deathP = 0.015 * regime.injury * (1 + bad * 0.2);
-          out.lines.push({ kind: 'duel', place: '성역', s: a.name + ' · ' + b.name + ' 사적 결투 — 둘 다 부상. 규율: ' + regime.name });
-          bubble(G, out, a, '칼을 뽑을 생각은 없었어.', 'duel');
-          if (deathRoll < deathP) {
-            const victim = roll(G.seed, hour, 26, 1) < 0.5 ? a : b;
-            killInSanctuary(G, victim, '성역의 결투', out);
-          }
-        }
-      }
-    }
-  }
-
-  // 경험은 쌓였는데 특성이 없는 영웅 — 조용히 각성.
+export function formFactions(G, now) {
+  const list = aliveHeroes(G).filter(function (h) { return h.status !== 'dead'; });
+  if (list.length < SOCIETY.factionAt) return [];
+  if (G.sanctum.factions && G.sanctum.factions.length) return G.sanctum.factions;
+  const groups = {};
   for (let i = 0; i < list.length; i++) {
     const h = list[i];
-    if (Object.keys(h.traits || {}).length >= TRAIT_MAX) continue;
-    const before = Object.keys(h.traits || {}).length;
-    const ev = grantCombatExp(G, h, 0, null, { spar: false });
-    if (ev && Object.keys(h.traits).length > before) {
-      out.lines.push({ kind: 'awaken', place: '성역', s: h.name + ' — 특성 「' + ev.traitName + '」 각성.' });
-      bubble(G, out, h, '…몸이 기억하고 있어.', 'awaken');
-    }
+    const tone = PERSONA_TONE[(h.persona || [])[0]] || 'cool';
+    (groups[tone] = groups[tone] || []).push(h);
   }
-
-  // 훈련소의 조용한 성장 — 전투직은 시간마다 조금씩.
-  const trainLv = levelOf(G, 'training');
-  if (trainLv > 0) {
-    for (let i = 0; i < list.length; i++) {
-      const h = list[i];
-      if (h.status !== 'alive' || h.fatigue >= 70) continue;
-      addExp(G, h, Math.max(1, Math.round(trainLv * 0.8 * regime.train)), null);
-    }
+  const tones = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; });
+  const factions = [];
+  for (let i = 0; i < Math.min(2, tones.length); i++) {
+    const tone = tones[i];
+    const members = groups[tone];
+    if (members.length < 3) continue;
+    members.sort(function (a, b) { return (b.level + b.starNow) - (a.level + a.starNow); });
+    const names = FACTION_NAMES[tone] || FACTION_NAMES.cool;
+    factions.push({
+      id: 'f' + (i + 1), name: names[Math.floor(rng(G.seed, 'fname' + tone)() * names.length) % names.length],
+      tone: tone, leader: members[0].id, members: members.map(function (h) { return h.id; }),
+      cohesion: 40 + Math.floor(rng(G.seed, 'coh' + tone)() * 30), demand: i === 0 ? 'front_line' : 'food', ignored: 0, since: now
+    });
   }
-  return out;
+  G.sanctum.factions = factions;
+  if (factions.length) log(G, now, '대기실', '「' + factions[0].name + '」이(가) 생겼다. 리더는 ' + (G.heroes[factions[0].leader] ? G.heroes[factions[0].leader].name : '?') + '.');
+  return factions;
 }
+
+export function factionOf(G, id) {
+  const fs = G.sanctum.factions || [];
+  for (let i = 0; i < fs.length; i++) if (fs[i].members.indexOf(id) >= 0) return fs[i];
+  return null;
+}
+
+function toneLine(h, kind) {
+  const p = (h.persona || ['calm'])[0];
+  if (kind === 'spar') return p === 'fierce' ? '한 번 더 붙자고 했다.' : '조용히 검을 맞댔다.';
+  if (kind === 'conflict') return p === 'proud' ? '고개를 들지 않았다.' : '말을 아꼈다.';
+  if (kind === 'duel') return p === 'mad' ? '웃으면서 칼을 뽑았다.' : '결투를 청했다.';
+  return '';
+}
+
+export function socialEvent(G, now) {
+  const list = aliveHeroes(G);
+  if (list.length < 3) return null;
+  const r = rng(G.seed, 'soc' + Math.floor(now / 60000));
+  const roll = r();
+  const a = list[Math.floor(rng(G.seed, 'sa' + Math.floor(now / 60000))() * list.length) % list.length];
+  const others = list.filter(function (h) { return h.id !== a.id; });
+  const b = others[Math.floor(rng(G.seed, 'sb' + Math.floor(now / 60000))() * others.length) % others.length];
+  if (!b) return null;
+  const regime = G.sanctum.regime || 'balanced';
+  const strict = regime === 'strict';
+  const loose = regime === 'loose';
+  const evade = G.sanctum.submaster ? 0.3 : 0;
+  const events = [];
+  if (roll < (strict ? 0.22 : 0.34)) {
+    // 대련
+    const g = rng(G.seed, 'spar' + now)();
+    const winner = g < 0.5 ? a : b;
+    const loser = winner.id === a.id ? b : a;
+    winner.combatExp += 12; winner.sparWins = (winner.sparWins || 0) + 1;
+    winner.trust = Math.min(100, winner.trust + 1);
+    loser.trust = Math.max(0, loser.trust - 1);
+    loser.fatigue = Math.min(100, loser.fatigue + 4);
+    G.stats.spars++;
+    if (winner.combatExp > 40 && Math.floor(winner.combatExp / 60) > Object.keys(winner.traits || {}).length && Object.keys(winner.traits).length < 3) {
+      winner.traits.t_duelist = 1;
+      events.push(winner.name + '이(가) 「대련의 기질」에 눈떴다.');
+    }
+    events.unshift('대련 — ' + winner.name + '이(가) ' + loser.name + '을(를) 눌렀다. ' + toneLine(loser, 'spar'));
+  } else if (roll < (strict ? 0.55 : 0.58)) {
+    // 갈등
+    a.trust = Math.max(0, a.trust - 3); b.trust = Math.max(0, b.trust - 3);
+    a.morale = Math.max(0, a.morale - 4); b.morale = Math.max(0, b.morale - 4);
+    events.push('말다툼 — ' + a.name + '과 ' + b.name + '이(가) 부딪혔다. ' + toneLine(a, 'conflict'));
+  } else if (roll < (loose ? 0.78 : 0.70)) {
+    // 사적 결투 (예고된 확률)
+    G.stats.duels++;
+    const death = rng(G.seed, 'duel' + now)() < SOCIETY.duelDeath * (loose ? 1.6 : 1) * (strict ? 0.5 : 1);
+    const loser = a.level <= b.level ? a : b;
+    const winner = loser.id === a.id ? b : a;
+    events.push('사적 결투 — ' + winner.name + '과 ' + loser.name + '. 죽음 가능성 4%가 굴려졌다.');
+    if (death) {
+      events.push(loser.name + '이(가) 대기실에서 숨졌다. 영구 소멸.');
+      removeHero(G, loser.id, 'duel', now, '대기실');
+      G.sanctum.fear = Math.min(100, G.sanctum.fear + 10);
+      G.sanctum.mourningUntil = now + SOCIETY.mourningDays * 86400000;
+    } else {
+      loser.status = 'injured';
+      loser.condition.injuryUntil = now + 2 * 86400000;
+      loser.fatigue = Math.min(100, loser.fatigue + 15);
+    }
+  } else if (roll < (loose ? 0.9 : 0.84)) {
+    // 텃세·린치
+    const fs = G.sanctum.factions || [];
+    let victim = a;
+    if (fs.length) {
+      const biggest = fs.slice().sort(function (x, y) { return y.members.length - x.members.length; })[0];
+      const outsider = list.filter(function (h) { return biggest.members.indexOf(h.id) < 0; })[0];
+      if (outsider) victim = outsider;
+    }
+    const death = rng(G.seed, 'lynch' + now)() < SOCIETY.lynchDeath * (strict ? 0.4 : 1);
+    events.push('텃세 — ' + victim.name + '이(가) 무리에 둘러싸였다. 죽음 가능성 3%.');
+    if (death) {
+      removeHero(G, victim.id, 'lynch', now, '숙소');
+      G.sanctum.fear = Math.min(100, G.sanctum.fear + 8);
+      G.sanctum.mourningUntil = now + SOCIETY.mourningDays * 86400000;
+      events.push(victim.name + '이(가) 숙소에서 숨졌다.');
+    } else {
+      victim.fear = Math.min(100, victim.fear + 8);
+      victim.trust = Math.max(0, victim.trust - 6);
+      victim.fatigue = Math.min(100, victim.fatigue + 8);
+    }
+    if (evade) events.push('서브마스터가 개입해 사건이 짧게 끝났다.');
+  } else {
+    // 청원
+    const h = a;
+    const job = JOBS[h.job.id] || JOBS.swordsman;
+    const fams = ['sword', 'bow', 'magic', 'heal', 'command', 'craft'];
+    let target = null;
+    for (let i = 0; i < fams.length; i++) if (h.apt && h.apt[fams[i]] >= 3 && fams[i] !== job.family) target = fams[i];
+    const line = target ? h.name + '이(가) "' + (target === 'heal' ? '저, 사람을 살릴 수 있을까요' : target === 'command' ? '제가 부대를 맡아도 될까요' : '다른 길을 걷고 싶어요') + '"라고 청했다.' : h.name + '이(가) 다음 출격에 후열을 원한다고 말했다.';
+    events.push('청원 — ' + line);
+    h.lastEvent = 'petition';
+  }
+  for (let i = 0; i < events.length; i++) log(G, now, '대기실', events[i]);
+  G.sanctum.rumor = events[0] || G.sanctum.rumor;
+  return events;
+}
+
+// 징벌적 합성 — 영구 소멸 + 공포 전파
+export function purge(G, targetId, now) {
+  const t = G.heroes[targetId];
+  if (!t) return { ok: false, text: '대상이 없다.' };
+  if (t.starNow >= 6) return { ok: false, text: '★6은 재료로 쓸 수 없다.' };
+  const name = t.name;
+  removeHero(G, targetId, 'purge', now, '합성제단');
+  G.sanctum.purgeCount = (G.sanctum.purgeCount || 0) + 1;
+  G.sanctum.fear = Math.min(100, G.sanctum.fear + SOCIETY.purgeFear);
+  G.sanctum.lastPurge = now;
+  for (let i = 0; i < G.order.length; i++) {
+    const h = G.heroes[G.order[i]];
+    h.trust = Math.max(0, h.trust - 4);
+    h.resolve = Math.max(0, h.resolve - 5);
+    h.mind.push({ kind: 'purge_witness', text: name + '이(가) 제단에 바쳐졌다.', at: now, salience: 95 });
+    if (h.mind.length > 12) h.mind.shift();
+    if (G.sanctum.fear >= 60 && h.trust <= 30) h.betrayal = true;
+  }
+  G.stats.purges++;
+  let text = name + '이(가) 사라졌다. 대기실이 조용해졌다. 공포 +' + SOCIETY.purgeFear + '.';
+  if (G.sanctum.purgeCount >= 3) text += ' 세 번째다. 누군가 마스터를 다르게 보기 시작했다.';
+  log(G, now, '합성제단', text);
+  return { ok: true, text: text };
+}
+
+export function lawForPersona(h) {
+  const p = (h.persona || ['calm'])[0];
+  if (p === 'fierce' || p === 'proud' || p === 'mad') return 'strict';
+  if (p === 'kind' || p === 'oath') return 'warm';
+  if (p === 'cunning') return 'pragma';
+  return 'free';
+}
+
+export function appointSubmaster(G, heroId, now) {
+  const h = G.heroes[heroId];
+  if (!h) return { ok: false, text: '영웅이 없다.' };
+  if (G.sanctum.lv < 5) return { ok: false, text: '성역 Lv5에 서브마스터의 방이 열린다.' };
+  if (h.trust < 50) return { ok: false, text: h.name + '의 신뢰가 부족하다 (50 필요).' };
+  const law = lawForPersona(h);
+  G.sanctum.submaster = { id: heroId, since: now, law: law, authority: 60, loyalty: Math.max(40, h.trust) };
+  G.sanctum.law = law;
+  h.trust = Math.min(100, h.trust + 4);
+  log(G, now, '서브마스터의 방', h.name + '을(를) 서브마스터로 앉혔다. 자치 법은 「' + LAWS[law].name + '」.');
+  return { ok: true, text: h.name + '이(가) 서브마스터가 되었다. ' + LAWS[law].desc };
+}
+
+export function dismissSubmaster(G, now) {
+  const s = G.sanctum.submaster;
+  if (!s) return { ok: false, text: '서브마스터가 없다.' };
+  const h = G.heroes[s.id];
+  G.sanctum.submaster = null;
+  G.sanctum.law = null;
+  if (h) h.trust = Math.max(0, h.trust - 10);
+  log(G, now, '서브마스터의 방', (h ? h.name : '서브마스터') + '을(를) 해임했다. 대기실이 술렁였다.');
+  return { ok: true, text: '해임했다. 권위가 흔들린다.' };
+}
+
+export function submasterRuling(G, now) {
+  const s = G.sanctum.submaster;
+  if (!s) return null;
+  const list = aliveHeroes(G);
+  if (list.length < 2) return null;
+  const r = rng(G.seed, 'ruling' + Math.floor(now / 3600000));
+  const target = list[Math.floor(r() * list.length) % list.length];
+  if (target.id === s.id) return null;
+  const law = LAWS[s.law] || LAWS.free;
+  const kind = law.id === 'strict' ? '감금' : law.id === 'warm' ? '치료 우선' : law.id === 'pragma' ? '성과 독촉' : '대련 허가';
+  let text = '';
+  if (kind === '감금') { target.fatigue = Math.min(100, target.fatigue + 25); target.trust = Math.max(0, target.trust - 2); text = target.name + '을(를) 1일 감금했다.'; }
+  else if (kind === '치료 우선') { target.fatigue = Math.max(0, target.fatigue - 20); target.hpBoost = 1; text = target.name + '을(를) 회복실로 보냈다.'; }
+  else if (kind === '성과 독촉') { target.morale = Math.max(0, target.morale - 3); target.resolve = Math.min(100, target.resolve + 3); text = target.name + '에게 다음 층을 맡겼다.'; }
+  else { target.combatExp += 8; text = target.name + '의 대련을 허가했다.'; }
+  G.sanctum.rulings.unshift({ at: now, target: target.id, kind: kind, text: text });
+  if (G.sanctum.rulings.length > 8) G.sanctum.rulings.length = 8;
+  log(G, now, '서브마스터의 방', '재판 — ' + text);
+  return text;
+}
+
+export function fearEffects(G) {
+  const fear = G.sanctum.fear || 0;
+  return {
+    comply: Math.min(0.12, fear * 0.002),
+    tau: fear * 0.0006,
+    awaken: 1 - fear / 700,
+    fear: fear
+  };
+}
+
+export { TEREHEN };

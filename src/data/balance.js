@@ -1,106 +1,149 @@
-// 모든 수치의 단일 출처. 밸런스는 이 파일만 고친다.
-export const DATA_VERSION = '2026-12-05.1';
-export const SAVE_SCHEMA = 1;
+// 모든 수치의 단일 출처. 밸런스는 이 파일만 고친다. (data: 함수 금지)
+export const DATA_VERSION = '2026-12-05.v3.1';
+export const SAVE_SCHEMA = 3;
+export const SAVE_KEY = 'merteia.v3.save';
 
-export const STAR_MULT = [0, 1.00, 1.35, 1.80, 2.30, 3.00, 4.00, 5.60];
-export const STAR_CAP = [0, 10, 20, 30, 40, 60, 99, 150];
 export const STAR_NAME = ['', '★1', '★2', '★3', '★4', '★5', '★6', '★7'];
+// 태생 성급 = 출발선. 기저 BP.
+export const BASE_BP = [0, 100, 118, 140, 166, 197, 234, 280];
+// 재능 = 도달점·기울기. EX는 테레헨 전용.
+export const TALENT = {
+  EX: { grade: 'EX', coef: 1.75, score: 1.6, slots: 2, ascend: 0, tau: -0.06, name: '규격 외' },
+  S: { grade: 'S', coef: 1.32, score: 1.0, slots: 1, ascend: 0.15, tau: -0.04, name: '천재' },
+  A: { grade: 'A', coef: 1.18, score: 0.5, slots: 1, ascend: 0.05, tau: -0.02, name: '인재' },
+  B: { grade: 'B', coef: 1.05, score: 0, slots: 0, ascend: 0, tau: 0, name: '평범' },
+  C: { grade: 'C', coef: 0.95, score: -0.5, slots: 0, ascend: -0.05, tau: 0.02, name: '평범 이하' },
+  D: { grade: 'D', coef: 0.85, score: -1.0, slots: -1, ascend: -0.10, tau: 0.04, name: '둔재' }
+};
+export const TALENT_GRADES = ['S', 'A', 'B', 'C', 'D'];
+// 성급별 재능 분포 (가중치)
+export const TALENT_DIST = {
+  1: { S: 3, A: 10, B: 27, C: 35, D: 25 },
+  2: { S: 4, A: 12, B: 28, C: 34, D: 22 },
+  3: { S: 6, A: 15, B: 29, C: 31, D: 19 },
+  4: { S: 9, A: 18, B: 30, C: 28, D: 15 },
+  5: { S: 12, A: 22, B: 30, C: 24, D: 12 }
+};
+
+// 현재 성급별 레벨 상한 (태생과 무관 — 승급으로 열린다)
+export const STAR_CAP = [0, 20, 30, 40, 50, 60, 80, 100];
 
 // 승급: 현재 성급 → 다음. {stone, gold}
 export const ASCEND_COST = {
-  1: { stone: 10, gold: 500 },
-  2: { stone: 25, gold: 1500 },
-  3: { stone: 60, gold: 5000 },
-  4: { stone: 140, gold: 15000 },
-  5: { stone: 320, gold: 40000 },
-  6: { stone: 700, gold: 120000 }
+  1: { stone: 1, gold: 260 },
+  2: { stone: 2, gold: 700 },
+  3: { stone: 3, gold: 1600 },
+  4: { stone: 5, gold: 3800 },
+  5: { stone: 8, gold: 9000 },
+  6: { stone: 12, gold: 22000 }
 };
+// 4성 이상 승급 실패 → 오염 분기
+export const ASCEND = { failBase: 0, fail4: 0.18, fail5: 0.25, fail6: 0.32, contamination: 40, taintAt: 100 };
 
-export const CP_W = { hp: 0.2, atk: 4, def: 3, mag: 3, res: 3, spd: 1 };
+export const CP_W = { hp: 0.22, atk: 4.2, def: 3.4, mag: 3.2, res: 3.0, spd: 1.0 };
 
-// 층별 요구 CP (1~100)
-export const FLOOR_REQ = [700, 1000, 1350, 1700, 2000, 2300, 2600, 2900, 3200, 3500, 3800, 4100, 4400, 4700, 5000, 5400, 5800, 6200, 6600, 7000, 7500, 8000, 8500, 9000, 9500, 10200, 10900, 11600, 12300, 13000, 13900, 14800, 15700, 16600, 17500, 18600, 19700, 20800, 21900, 23000, 24400, 25800, 27200, 28600, 30000, 31600, 33200, 34800, 36400, 38000, 40000, 42000, 44000, 46000, 48000, 50400, 52800, 55200, 57600, 60000, 63000, 66000, 69000, 72000, 75000, 78400, 81800, 85200, 88600, 92000, 96000, 100000, 104000, 108000, 112000, 116600, 121200, 125800, 130400, 135000, 140400, 145800, 151200, 156600, 162000, 168600, 175200, 181800, 188400, 195000, 203000, 211000, 219000, 227000, 235000, 244000, 253000, 262000, 271000, 280000];
-
-// 소환
+// 소환 — 재화 희소화. 10연차가 사건이 되도록.
 export const SUMMON = {
-  free: { name: '뫼비우스 서먼', cost: 100, cost10: 900, pool: [1, 2, 3], rate: { 1: 55, 2: 33, 3: 12 } },
-  premium: { name: '이름의 문', cost: 300, cost10: 2700, pool: [3, 4, 5], rate: { 3: 74.5, 4: 22, 5: 3.5 }, pity: 60 }
+  single: 100,
+  ten: 900,
+  poolStar: [1, 2, 3, 4, 5],
+  rate: { 1: 54.8, 2: 33, 3: 10, 4: 2, 5: 0.2 },
+  guaranteeTen: 3
 };
 
-// 합성
-export const FUSION = {
-  expCarry: [0, 0.30, 0.45, 0.60, 0.75],
-  potCarry: 0.005,
-  potMax: 0.15,
-  skillChance: 0.40,
-  moraleCost: 5,
-  partyMoraleCost: 10,
-  griefPer: 1
+// 전투·실패 3단
+export const BATTLE = { maxAp: 3, tick: 0.6, rounds: 12 };
+export const FAIL = {
+  strict: { name: '엄격', death: 0.25, retreat: 0.15, reward: 1.15, awak: 0.9 },
+  balanced: { name: '균형', death: 0.08, retreat: 0.35, reward: 1.0, awak: 1.0 },
+  loose: { name: '방임', death: 0.20, retreat: 0.05, reward: 0.9, awak: 1.3 }
 };
+export const RETREAT_HP = 0.25;
+export const INJURY_DAYS = 3;
 
 // 간섭력
 export const INTERFERENCE = {
-  max: 100, start: 30, regenPerSec: 1.2,
-  heal: { id: 'heal', name: '응급 보급', cost: 25, uses: 2, desc: '대상 1명 HP 25% 회복' },
-  morale: { id: 'morale', name: '사기 진작', cost: 20, uses: 2, desc: '파티 공격·이속 +15%, 10초' },
-  rally: { id: 'rally', name: '집결 핀', cost: 15, uses: 3, desc: '아군 집결, 사거리 +1' },
-  retreat: { id: 'retreat', name: '강제 후퇴', cost: 30, uses: 1, desc: '패배 처리, 사망 없음' }
+  max: 100, start: 100, regenPerMin: 6,
+  supply: { id: 'supply', name: '응급 보급', cost: 25, uses: 2, desc: '대상 1명 HP 25% 회복' },
+  cheer: { id: 'cheer', name: '사기 진작', cost: 20, uses: 2, desc: '부대 공격 +15%, 10초' },
+  rally: { id: 'rally', name: '집결', cost: 15, uses: 3, desc: '도망자·후열을 전열로 복귀' },
+  retreat: { id: 'retreat', name: '강제 후퇴', cost: 30, uses: 1, desc: '부대 이탈, 사망 없음' },
+  reroute: { id: 'reroute', name: '경로 변경', cost: 10, uses: 3, desc: '맵에서 지정 노드로 재경로' },
+  priority: { id: 'priority', name: '목표 변경', cost: 15, uses: 2, desc: '주/보조 목표 우선순위 전환' }
 };
 
-export const STANCES = {
-  charge: { id: 'charge', name: '전면 돌격', atk: 1.20, spd: 1.15, def: 0.85, dmgTaken: 1.0, desc: '공격 +20%, 방어 −15%' },
-  hold: { id: 'hold', name: '거점 수비', atk: 1.0, spd: 0.75, def: 1.25, dmgTaken: 0.90, desc: '방어 +25%, 받는 피해 −10%' },
-  focus: { id: 'focus', name: '보스 집중', atk: 1.10, spd: 1.0, def: 1.0, dmgTaken: 1.0, desc: '보스를 우선 노린다' },
-  objective: { id: 'objective', name: '오브젝트 우선', atk: 0.85, spd: 1.10, def: 1.0, dmgTaken: 1.0, desc: '목표를 먼저 처리한다' },
-  retreat: { id: 'retreat', name: '긴급 후퇴', atk: 0.0, spd: 1.0, def: 1.0, dmgTaken: 0.70, desc: '8초 무방비, 받는 피해 −30%' }
+// 상영 기조
+export const SCREENING = {
+  full: { id: 'full', name: '전면 상영', desc: '전원에게 보여준다. 학습 최대, 공포·불만 최대.', learn: 1, fear: 14, care: -7, fairness: 0 },
+  selective: { id: 'selective', name: '선별 상영', desc: '적성·직책이 맞는 자만. 권장 기본.', learn: 1, fear: 9, care: -3, fairness: -4 },
+  restrained: { id: 'restrained', name: '절제 상영', desc: '공포가 높은 자·신참은 제외. 학습 −30%.', learn: 0.7, fear: 4, care: 2, fairness: 0 },
+  archive: { id: 'archive', name: '보관 전용', desc: '자동 상영 없음. 마스터가 직접 꺼낸다.', learn: 0, fear: 0, care: 0, fairness: 0 }
 };
 
-export const ELEMENT_CHART = {
-  fire: { wind: 1.2, water: 0.85, fire: 0.85, earth: 1.0, light: 1.0, dark: 1.0 },
-  water: { fire: 1.2, wind: 0.85, water: 0.85, earth: 1.0, light: 1.0, dark: 1.0 },
-  wind: { earth: 1.2, fire: 0.85, wind: 0.85, water: 1.0, light: 1.0, dark: 1.0 },
-  earth: { water: 1.2, fire: 1.0, wind: 0.85, earth: 0.85, light: 1.0, dark: 1.0 },
-  light: { dark: 1.25, light: 0.85, fire: 1.0, water: 1.0, wind: 1.0, earth: 1.0 },
-  dark: { light: 1.25, dark: 0.85, fire: 1.0, water: 1.0, wind: 1.0, earth: 1.0 }
+export const QUEST_NAME = {
+  exterminate: '섬멸', capture: '거점 점령', escort: '호위', recon: '정찰', survive: '생존', retrieve: '회수'
+};
+export const TERRAIN = {
+  plain: { id: 'plain', name: '평지', move: 1.0, desc: '특별한 효과 없음' },
+  canal: { id: 'canal', name: '수로', move: 1.4, desc: '이동 −30% · 마법 피해 +10%' },
+  highland: { id: 'highland', name: '고지', move: 1.2, desc: '원거리 사거리 +1' },
+  narrow: { id: 'narrow', name: '좁은 길', move: 1.1, desc: '한 부대만 교전' },
+  mist: { id: 'mist', name: '독안개', move: 1.15, desc: '10초마다 HP −2%' },
+  ruin: { id: 'ruin', name: '폐허', move: 1.05, desc: '은신 가능 · 기습 +15%' },
+  shrine: { id: 'shrine', name: '성소', move: 1.0, desc: '1회 HP 30% 회복' }
+};
+export const NODE_NAME = {
+  start: '시작', goal: '목표', enemy: '적 부대', capture: '거점', supply: '보급',
+  trap: '함정', hide: '은신처', ruin: '폐허', shrine: '성소', recon: '조사 지점'
 };
 
-// 적 스케일(층)
-export const ENEMY_SCALE = { hp: 0.24, atk: 0.10, def: 0.08, spd: 0.004 };
-
-// 전투
-export const BATTLE = {
-  tickMs: 100,
-  decisionTicks: 5,
-  attackBaseTicks: 18,
-  critBase: 0.05,
-  critMul: 1.5,
-  allyStart: 30
+// 사회·정치
+export const SOCIETY = {
+  factionAt: 7,
+  eventEveryMin: 22,
+  duelDeath: 0.04,
+  lynchDeath: 0.03,
+  purgeFear: 12,
+  purgeTrust: -8,
+  mourningDays: 3,
+  purgeMourningDays: 5
 };
 
-// 하루 예산
-export const DAILY = { battles: 24, potions: 4, daydungeonTickets: 3 };
+// 재생석
+export const VISION = {
+  cap: 12,
+  kinds: {
+    relic: { id: 'relic', name: '유품석', fear: 14, resolve: 8, insight: 1, care: -7 },
+    guide: { id: 'guide', name: '공략석', fear: 2, resolve: 5, insight: 1, care: 1 },
+    revelation: { id: 'revelation', name: '계시석', fear: 6, resolve: 12, insight: 1, contamination: 5 },
+    truth: { id: 'truth', name: '진본 계시석', fear: 18, resolve: 6, insight: 2, contamination: 30, care: -3 },
+    external: { id: 'external', name: '외부석', fear: 8, resolve: 10, insight: 1, fairness: -2 },
+    fake: { id: 'fake', name: '조작석', fear: 6, resolve: 0, insight: 1, contamination: 8 }
+  }
+};
 
-// 성장 (EXP 곡선은 engine/calc.js의 expToNext가 계산한다)
-export const TRAIN_EXP_PER_HOUR = 6;
+// 테레헨 — 비밀 개화 1성 EX
+export const TEREHEN = {
+  id: 'h_061',
+  secretItem: 'it_hilts',
+  awakenTrust: 20,
+  awakenResolve: 20,
+  title: '십자가의 백안',
+  skill: 'sk_bloom'
+};
+
+// 층별 예산(설계 §7.4). 1~20층 손 설계.
+export const FLOOR_BUDGET = [0, 400, 520, 700, 850, 1000, 1250, 1450, 1700, 1950, 2250, 2700, 3100, 3500, 4000, 4500, 5100, 5800, 6500, 7300, 8200];
+
+// 하루·오프라인
+export const OFFLINE = { maxHours: 30 * 24, trainExpPerHour: 3, fatiguePerHour: 4, stonePerHours: 4 };
 
 // 경제
-export const IDLE = { goldPerHour: 18, matPerHour: 2, fragmentPerHour: 6 };
-
-// 요일 던전 — index = JS getDay() (0=일: 전속성, 1=월: 화 … 6=토: 암)
-export const DAY_ELEMENT = ['all', 'fire', 'water', 'wind', 'earth', 'light', 'dark'];
-export const DAY_STONE = { fire: 6, water: 6, wind: 6, earth: 6, light: 6, dark: 6 };
-
-// 상점 — 4층에서 열린다. 게임 재화만 쓴다(현질 없음).
-export const SHOP = {
-  items: [
-    { id: 'wood', name: '목재', mat: 'wood', buy: 5, sell: 2 },
-    { id: 'stone', name: '석재', mat: 'stone', buy: 6, sell: 2 },
-    { id: 'ore', name: '광석', mat: 'ore', buy: 20, sell: 8 },
-    { id: 'leather', name: '가죽', mat: 'leather', buy: 18, sell: 7 },
-    { id: 'cloth', name: '천', mat: 'cloth', buy: 14, sell: 5 },
-    { id: 'herb', name: '약초', mat: 'herb', buy: 12, sell: 4 },
-    { id: 'grain', name: '곡물', mat: 'grain', food: true, buy: 25, sell: 9 }
-  ],
-  buyQty: 10,
-  sellQty: 10
+export const ECONOMY = {
+  mineCooldownMin: 25,
+  mineStoneChance: 1,
+  shop: { hilts: 250, stone: 140, potion: 60, promotion: 900 }
 };
+
+// 버전
+export const BUILD = 'beta.9.0';

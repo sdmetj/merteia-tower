@@ -1,503 +1,708 @@
-// 유일한 상태 변경 입구. main·ui·render는 이 함수만 부른다.
-import { SUMMON, ASCEND_COST, BATTLE, FUSION } from '../data/balance.js';
-import { ROSTER, HERO_BY_ID } from '../data/heroes.js';
-import { JOBS } from '../data/jobs.js';
-import { FLOOR_MAP } from '../data/floors.js';
-import { UNLOCK_BY_ID } from '../data/unlocks.js';
-import { PRESETS } from '../data/delegation.js';
-import { roll } from './prng.js';
-import { createBattle, step as simStep, setStance, intervene, runBattle } from './sim.js';
-import { heroStats, partyCP } from './calc.js';
-import { addHeroFromRoster } from './state.js';
-import { ascend, fuse, gift, applyBattle, addExp, grantCombatExp } from './roster.js';
-import { canEnter, onBattleWin, onBattleFail, checkUnlocks, markTutorialDone, markLobbyBuilt, setRoomName, devJumpFloor } from './progression.js';
-import { advance, clockParts } from './worldClock.js';
-import { resetDailyIfNeeded, daydungeonTickets, todayElement } from './economy.js';
-import { place, move, rotate, buildCost, canAffordCost, payCost, upgrade, facilityEffect } from './lobby.js';
-import { validatePreset, clonePreset } from './delegation.js';
-import { STAR_CAP } from '../data/balance.js';
-import { REGIMES } from '../data/traits.js';
-import { SHOP } from '../data/balance.js';
+// 모든 상태 변경의 단일 입구 — dispatch(G, action) → { events }
+import { SUMMON, ASCEND_COST, ASCEND, TALENT, TALENT_DIST, TEREHEN, SCREENING, ECONOMY, VISION, STAR_CAP } from '../data/balance.js';
+import { HERO_BY_ID, PERSONA_NAME } from '../data/heroes.js';
+import { JOBS, JOB_LIST, FAMILY_NAME } from '../data/jobs.js';
+import { SKILLS, JOB_SKILLS } from '../data/skills.js';
+import { ITEMS } from '../data/items.js';
+import { FLOOR_MAP, FLOORS, REWARD } from '../data/floors.js';
+import { FACILITIES, FACILITY_BY_ID } from '../data/facilities.js';
+import { TRAITS, TRAIT_STEPS, TRAIT_MAX, REGIMES } from '../data/traits.js';
+import { addHero, removeHero, log, setParty, aliveHeroes, makeStone, starterSwap } from './state.js';
+import { heroStats, expToNext, statCap, jobFit, cpOf, bpOf } from './calc.js';
+import { generateMap, mapTick, nodeById, findPath, bestInsight } from './mapgen.js';
+import { recordVision, manualScreen, autoScreen } from './vision.js';
+import { formFactions, socialEvent, purge, appointSubmaster, dismissSubmaster, submasterRuling, lawForPersona } from './society.js';
+import { advance } from './worldClock.js';
+import { rng } from './prng.js';
 
 function ev(kind, payload) { return { kind: kind, payload: payload || {} }; }
 
-function combatParty(G, index) {
-  const ids = G.progress.parties[index] || [];
-  const rows = G.progress.partyRow[index] || {};
-  const front = [];
-  const back = [];
-  for (let i = 0; i < ids.length; i++) {
-    const h = G.heroes[ids[i]];
-    if (!h) continue;
-    const job = JOBS[h.job];
-    if (!job || !job.combat) continue;
-    if (h.status !== 'alive' && h.status !== 'injured') continue;
-    const st = heroStats(G, h, { synergy: 0, food: 0 });
-    const row = rows[h.id] || (job.role === 'tank' || job.role === 'melee' ? 'front' : 'back');
-    st.row = row;
-    st.slot = row === 'front' ? front.length : back.length;
-    if (row === 'front' && front.length < 3) front.push(st);
-    else back.push(st);
-  }
-  return front.concat(back);
-}
-
-// 같은 별의 미보유 풀에서 진짜 무작위로 뽑는다(시드 결정론 유지).
-function pickHeroForStar(G, star) {
-  const pool = ROSTER.filter(function (r) { return r.star === star && !G.heroes[r.id] && !G.dead[r.id]; });
-  if (pool.length === 0) return null;
-  const idx = Math.floor(roll(G.seed, G.stats.summons, 17, star) * pool.length) % pool.length;
-  return pool[idx];
-}
-
-function addSummoned(G, def) {
-  const h = addHeroFromRoster(G, def.id, G.world.simT);
-  if (!h) return null;
-  // 파티 자동 편성(전투직 + 빈자리)
-  const job = JOBS[def.job];
-  if (job && job.combat) {
-    for (let pi = 0; pi < 3; pi++) {
-      const party = G.progress.parties[pi];
-      if (party.length < 6 && (pi === 0 || G.progress.unlocks.indexOf('party.slot' + (pi + 1)) >= 0)) {
-        party.push(h.id);
-        if (!G.progress.partyRow[pi]) G.progress.partyRow[pi] = {};
-        G.progress.partyRow[pi][h.id] = (job.role === 'tank' || job.role === 'melee') ? 'front' : 'back';
-        break;
-      }
-    }
-  }
-  return h;
-}
-
-function addTrainExp(G, h, amount) {
-  const evs = { levelups: [] };
-  addExp(G, h, amount, evs.levelups);
-  h.fatigue = Math.min(100, h.fatigue + 3);
-  return evs;
-}
-
-function doSummon(G, mode, count) {
-  const s = SUMMON[mode];
-  const cost = count === 10 ? s.cost10 : s.cost;
-  const walletKey = mode === 'free' ? 'fragment' : 'shard';
-  if (G.wallet[walletKey] < cost) return [ev('toast', { text: (mode === 'free' ? '뫼비우스 파편' : '별의 조각') + '이 부족합니다' })];
-  G.wallet[walletKey] -= cost;
-  const out = [ev('summon:start', { mode: mode, count: count })];
-  const gained = [];
-  for (let i = 0; i < count; i++) {
-    G.stats.summons++;
-    let star = 1;
-    if (mode === 'free') {
-      const r = roll(G.seed, G.stats.summons, 11, i) * 100;
-      star = r < 55 ? 1 : r < 88 ? 2 : 3;
-    } else {
-      const r = roll(G.seed, G.stats.summons, 13, i) * 100;
-      star = r < 74.5 ? 3 : r < 96.5 ? 4 : 5;
-      G.progress.pity = (G.progress.pity || 0) + 1;
-      if (star === 5) G.progress.pity = 0;
-      else if (G.progress.pity >= 60) { star = 5; G.progress.pity = 0; }
-    }
-    let def = pickHeroForStar(G, star);
-    if (!def) def = pickHeroForStar(G, star - 1) || pickHeroForStar(G, star + 1) || null;
-    if (!def) {
-      G.wallet.gold += 300;
-      gained.push({ name: '운명의 잔향', star: star, refund: true });
-      continue;
-    }
-    const h = addSummoned(G, def);
-    if (h) {
-      gained.push({ id: h.id, name: h.name, star: h.starNow, job: h.job, art: h.art, element: h.element });
-      out.push(ev('summon:hero', { hero: gained[gained.length - 1] }));
-    }
-  }
-  if (G.progress.tutorial.step === 'summon') {
-    G.progress.tutorial.step = 'battle';
-    out.push(ev('tutorial:next', { step: 'battle' }));
-  }
-  out.push(ev('summon:done', { heroes: gained, mode: mode }));
-  return out;
-}
-
 export function dispatch(G, action) {
   const events = [];
+  const now = G.lastSeenAt;
   switch (action.type) {
-    case 'TUTORIAL_SUMMON': {
-      if (G.progress.tutorial.step !== 'summon') return { G: G, events: [ev('toast', { text: '이미 지나간 단계입니다' })] };
-      if (!G.heroes.h_001 || !G.heroes.h_015) { /* starter */ }
-      const h = addHeroFromRoster(G, 'h_019', G.world.simT);
-      if (G.progress.parties[0].indexOf('h_019') < 0 && G.progress.parties[0].length < 5) G.progress.parties[0].push('h_019');
-      G.progress.tutorial.step = 'fusion_demo';
-      events.push(ev('tutorial:summoned', { hero: h ? { id: h.id, name: h.name, star: h.starNow, art: h.art, job: h.job } : null }));
-      break;
-    }
-    case 'TUTORIAL_FUSION_DEMO': {
-      G.progress.tutorial.step = 'battle';
-      events.push(ev('tutorial:fusion', {}));
-      break;
-    }
-    case 'TUTORIAL_DONE': {
-      const added = markTutorialDone(G);
-      events.push(ev('unlock:new', { ids: added }));
-      break;
-    }
-    case 'SUMMON': {
-      events.push.apply(events, doSummon(G, action.mode || 'free', action.count || 1));
-      break;
-    }
-    case 'BATTLE_START': {
-      const floor = action.floor || G.progress.floor;
-      const enter = canEnter(G, floor);
-      if (!enter.ok) { events.push(ev('toast', { text: enter.why })); break; }
-      const pi = G.progress.partyActive || 0;
-      const party = combatParty(G, pi);
-      if (party.length === 0) { events.push(ev('toast', { text: '출전할 전투직이 없습니다' })); break; }
-      const rows = G.progress.partyRow[pi] || {};
-      for (let i = 0; i < party.length; i++) {
-        const p = party[i];
-        const r = rows[p.id];
-        p.row = (r === 'front' || r === 'back') ? r : ((p.role === 'tank' || p.role === 'melee') ? 'front' : 'back');
-      }
-      const def = FLOOR_MAP[floor];
-      const seed = (G.seed ^ (floor * 7919) ^ (G.stats.battles * 104729)) >>> 0;
-      G.battle = createBattle({ floor: floor, type: def.type, party: party, stance: action.stance || 'hold', bestFloor: G.progress.bestFloor }, seed);
-      G.battle.heroIds = party.map(function (p) { return p.id; });
-      G.battle.floor = floor;
-      events.push(ev('battle:start', { floor: floor, type: def.type, name: def.name }));
-      break;
-    }
-    case 'BATTLE_STEP': {
-      const S = G.battle;
-      if (!S) break;
-      const n = Math.min(30, Math.max(1, Math.round((action.ms || 100) / BATTLE.tickMs)));
-      for (let i = 0; i < n && !S.over; i++) simStep(S);
-      if (S.over) events.push(ev('battle:over', { win: S.result.win, result: S.result }));
-      break;
-    }
-    case 'BATTLE_STANCE': {
-      if (!G.battle) break;
-      setStance(G.battle, action.stance);
-      events.push(ev('battle:stance', { stance: action.stance }));
-      break;
-    }
-    case 'BATTLE_INTERVENE': {
-      if (!G.battle) break;
-      const r = intervene(G.battle, action.kind);
-      events.push(ev('toast', { text: r.msg }));
-      break;
-    }
-    case 'BATTLE_END': {
-      const S = G.battle;
-      if (!S || !S.over) break;
-      const floor = S.floor;
-      const result = S.result;
-      const heroIds = S.heroIds || [];
-      const evs = applyBattle(G, heroIds, result, floor);
-      let prog = null;
-      if (result.win) prog = onBattleWin(G, floor, result);
-      else prog = onBattleFail(G, floor, result.retreat);
-      G.stats.playMs += result.ticks * 100;
-      G.world.simT += result.ticks * 100;
-      G.world.lastTickAt = G.world.simT;
-      G.battle = null;
-      const idSet = {};
-      for (let i = 0; i < heroIds.length; i++) idSet[heroIds[i]] = true;
-      events.push(ev('battle:end', {
-        win: result.win, floor: floor, reward: prog && prog.reward, first: !!(prog && prog.first),
-        deaths: evs.deaths, levelups: evs.levelups, traits: evs.traits || [], unlocks: prog ? prog.unlocks : [],
-        retreat: result.retreat, reason: result.reason
-      }));
-      if (prog && prog.unlocks && prog.unlocks.length) {
-        for (let i = 0; i < prog.unlocks.length; i++) events.push(ev('unlock:new', { ids: [prog.unlocks[i]] }));
+    case 'STARTER': {
+      if (starterSwap(G, action.id)) {
+        events.push(ev('starter:done', { id: action.id }));
+        events.push(ev('toast', { text: action.id === 'h_002' ? '라나가 합류했다.' : '엘렌이 합류했다.' }));
       }
       break;
     }
-    case 'HERO_ASCEND': {
-      const r = ascend(G, action.id);
-      events.push(ev('toast', { text: r.ok ? r.name + ' → ★' + r.star : r.why }));
-      if (r.ok) events.push(ev('hero:ascend', { id: action.id, star: r.star }));
+    case 'SUMMON': return doSummon(G, action, events);
+    case 'GIFT': return doGift(G, action, events);
+    case 'EQUIP': return doEquip(G, action, events);
+    case 'USE_STONE': return doUseStone(G, action, events);
+    case 'APPRAISE': return doAppraise(G, action, events);
+    case 'JOB': return doJob(G, action, events);
+    case 'PROMOTE': return doPromote(G, action, events);
+    case 'TRAIN': return doTrain(G, action, events);
+    case 'REST': return doRest(G, action, events);
+    case 'MINE': return doMine(G, action, events);
+    case 'BUY': return doBuy(G, action, events);
+    case 'SET_PARTY': {
+      setParty(G, G.activeParty, action.slots || []);
+      G.parties[G.activeParty].leader = action.leader || (G.parties[G.activeParty].slots[0] || {}).hero || null;
+      events.push(ev('party:changed'));
       break;
     }
-    case 'HERO_FUSE': {
-      const r = fuse(G, action.target, action.mats || []);
-      events.push(ev('toast', { text: r.ok ? r.name + ' 합성 완료 — ' + r.deleted.length + '명이 사라졌습니다' : r.why }));
-      if (r.ok) events.push(ev('hero:fused', { target: action.target, deleted: r.deleted }));
+    case 'SET_LEADER': {
+      const p = G.parties[G.activeParty];
+      if (G.heroes[action.hero]) p.leader = action.hero;
+      events.push(ev('party:changed'));
       break;
     }
-    case 'HERO_GIFT': {
-      const r = gift(G, action.id, action.amount || 200);
-      events.push(ev('toast', { text: r.ok ? '신뢰 +' + (action.amount || 200) / 100 : (r.why || '실패') }));
+    case 'SET_POLICY': {
+      if (SCREENING[action.policy]) { G.sanctum.screening = action.policy; log(G, now, '기록의 방', '상영 기조를 「' + SCREENING[action.policy].name + '」으로 바꿨다.'); }
       break;
     }
-    case 'PARTY_ASSIGN': {
-      const pi = action.partyIndex || 0;
-      const party = G.progress.parties[pi];
-      const h = G.heroes[action.id];
-      if (!h) break;
-      const job = JOBS[h.job];
-      if (!job || !job.combat) { events.push(ev('toast', { text: '비전투직은 출전할 수 없습니다' })); break; }
-      const idx = party.indexOf(action.id);
-      if (idx >= 0) { party.splice(idx, 1); delete G.progress.partyRow[pi][action.id]; events.push(ev('party:changed', {})); break; }
-      if (party.length >= 6) { events.push(ev('toast', { text: '파티는 6명(전열 3·후열 3)까지입니다' })); break; }
-      if (!G.progress.partyRow[pi]) G.progress.partyRow[pi] = {};
-      let row = action.row;
-      const rows = G.progress.partyRow[pi];
-      const countRow = function (r) { let n = 0; for (let k = 0; k < party.length; k++) if (rows[party[k]] === r) n++; return n; };
-      if (row !== 'front' && row !== 'back') row = (job.role === 'tank' || job.role === 'melee') ? 'front' : 'back';
-      if (countRow(row) >= 3) row = row === 'front' ? 'back' : 'front';
-      if (countRow(row) >= 3) { events.push(ev('toast', { text: '그 줄이 가득 찼습니다' })); break; }
-      rows[action.id] = row;
-      party.push(action.id);
-      events.push(ev('party:changed', {}));
+    case 'SET_REGIME': {
+      if (REGIMES[action.regime]) { G.sanctum.regime = action.regime; log(G, now, '전술소', '규율을 「' + REGIMES[action.regime].name + '」으로 정했다.'); }
       break;
     }
-    case 'PARTY_ROW': {
-      const pi = action.partyIndex || 0;
-      const party = G.progress.parties[pi];
-      if (party.indexOf(action.id) < 0) break;
-      const rows = G.progress.partyRow[pi] || (G.progress.partyRow[pi] = {});
-      let n = 0;
-      for (let k = 0; k < party.length; k++) if (rows[party[k]] === action.row) n++;
-      if (n >= 3) { events.push(ev('toast', { text: '그 줄이 가득 찼습니다' })); break; }
-      rows[action.id] = action.row === 'front' ? 'front' : 'back';
-      events.push(ev('party:changed', {}));
-      events.push(ev('toast', { text: action.row === 'front' ? '전열로 옮겼습니다' : '후열로 옮겼습니다' }));
-      break;
-    }
-    case 'PARTY_REMOVE': {
-      const pi = action.partyIndex || 0;
-      const party = G.progress.parties[pi];
-      const idx = party.indexOf(action.id);
-      if (idx >= 0) party.splice(idx, 1);
-      if (G.progress.partyRow[pi]) delete G.progress.partyRow[pi][action.id];
-      events.push(ev('party:changed', {}));
-      break;
-    }
-    case 'PARTY_ACTIVE': {
-      G.progress.partyActive = action.index || 0;
-      events.push(ev('party:changed', {}));
-      break;
-    }
-    case 'LOBBY_PLACE': {
-      const r = place(G, action.layer || 1, action.id, action.x, action.y, action.rot || 0);
-      events.push(ev('toast', { text: r.ok ? '배치했습니다' : r.why }));
-      if (r.ok) { events.push(ev('lobby:changed', {})); events.push(ev('unlock:new', { ids: markLobbyBuilt(G) })); }
-      break;
-    }
-    case 'LOBBY_MOVE': {
-      const r = move(G, action.layer || 1, action.id, action.x, action.y);
-      events.push(ev('toast', { text: r.ok ? '옮겼습니다' : r.why }));
-      if (r.ok) events.push(ev('lobby:changed', {}));
-      break;
-    }
-    case 'LOBBY_ROTATE': {
-      const r = rotate(G, action.layer || 1, action.id);
-      events.push(ev('toast', { text: r.ok ? '회전' : r.why }));
-      if (r.ok) events.push(ev('lobby:changed', {}));
-      break;
-    }
-    case 'FACILITY_BUILD': {
-      const id = action.id;
-      const lv = (G.facilities[id] && G.facilities[id].lv) || 0;
-      const cost = buildCost(id, Math.max(1, lv + 1));
-      const aff = canAffordCost(G, cost);
-      if (!aff.ok) { events.push(ev('toast', { text: aff.why })); break; }
-      if (lv === 0) {
-        payCost(G, cost);
-        G.facilities[id] = { lv: 1 };
-        events.push(ev('toast', { text: '건설했습니다' }));
-        events.push(ev('unlock:new', { ids: markLobbyBuilt(G) }));
-      } else {
-        const r = upgrade(G, id);
-        events.push(ev('toast', { text: r.ok ? '업그레이드 Lv' + r.lv : r.why }));
-      }
-      events.push(ev('lobby:changed', {}));
-      break;
-    }
-    case 'DELEGATION_SET': {
-      const preset = clonePreset(action.presetId) || (G.delegation.presets[action.presetId] || null);
-      if (!preset) { events.push(ev('toast', { text: '알 수 없는 프리셋입니다' })); break; }
-      if (action.tweaks) {
-        const t = action.tweaks;
-        if (typeof t.fatigueMax === 'number') preset.sortie.fatigueMax = Math.min(80, Math.max(20, t.fatigueMax));
-        if (typeof t.hpPctMin === 'number') preset.sortie.hpPctMin = Math.min(90, Math.max(30, t.hpPctMin));
-        if (typeof t.maxBattlesPerDay === 'number') preset.budget.maxBattlesPerDay = Math.min(36, Math.max(0, t.maxBattlesPerDay));
-        if (typeof t.safeMargin === 'number') preset.target.safeMargin = Math.min(10, Math.max(1, t.safeMargin));
-      }
-      const v = validatePreset(preset);
-      if (!v.ok) { events.push(ev('toast', { text: v.why })); break; }
-      G.delegation.presets[preset.id] = preset;
-      G.delegation.activePreset = preset.id;
-      G.world.haltUntil = null;
-      G.delegation.today.halt = false;
-      events.push(ev('delegation:set', { id: preset.id }));
-      events.push(ev('toast', { text: '맡겼습니다. 닫아도 계속됩니다.' }));
-      break;
-    }
-    case 'DELEGATION_HALT': {
-      G.delegation.activePreset = null;
-      events.push(ev('toast', { text: '위임을 멈췄습니다. 진행 중 교전은 끝까지 갑니다.' }));
-      break;
-    }
-    case 'WORLD_ADVANCE': {
-      const to = action.to || G.world.simT;
-      const r = advance(G, to, { maxUnits: action.maxUnits || 12000 });
-      events.push(ev('world:report', r));
-      break;
-    }
-    case 'UNLOCK_SEEN': {
-      if (G.progress.unlockSeen.indexOf(action.id) < 0) G.progress.unlockSeen.push(action.id);
-      break;
-    }
-    case 'ROOM_NAME': {
-      const name = (action.name || '').slice(0, 12);
-      if (name.length < 2) { events.push(ev('toast', { text: '두 글자 이상 지어주세요' })); break; }
-      const added = setRoomName(G, name);
-      events.push(ev('toast', { text: '성역의 이름은 「' + name + '」' }));
-      events.push(ev('unlock:new', { ids: added }));
-      break;
-    }
-    case 'DEV_CLOCK': {
-      const r = advance(G, G.world.simT + (action.ms || 0), { maxUnits: 60000 });
-      events.push(ev('world:report', r));
-      break;
-    }
-    case 'DEV_FLOOR': {
-      const added = devJumpFloor(G, action.floor || 5);
-      events.push(ev('toast', { text: action.floor + '층 해금' }));
-      for (let i = 0; i < added.length; i++) events.push(ev('unlock:new', { ids: [added[i]] }));
-      break;
-    }
-    case 'DEV_CURRENCY': {
-      G.wallet.gold += 10000;
-      G.wallet.fragment += 2000;
-      G.wallet.shard += 1000;
-      G.wallet.mat.wood += 60;
-      G.wallet.mat.stone += 60;
-      G.wallet.mat.ore += 60;
-      G.wallet.mat.leather += 30;
-      G.wallet.mat.cloth += 30;
-      const els = ['fire', 'water', 'wind', 'earth', 'light', 'dark'];
-      for (let i = 0; i < els.length; i++) G.wallet.stone[els[i]] += 30;
-      events.push(ev('toast', { text: '테스트 재화 지급' }));
-      break;
-    }
-    case 'DEV_LEVEL': {
-      for (const id in G.heroes) {
-        const h = G.heroes[id];
-        h.level = STAR_CAP[h.starNow];
-        h.exp = 0;
-      }
-      events.push(ev('toast', { text: '영웅 레벨 조정' }));
-      break;
-    }
-    case 'REST': {
-      const today = G.delegation.today;
-      if (today.rest) { events.push(ev('toast', { text: '오늘은 이미 쉬었습니다' })); break; }
-      today.rest = true;
-      const ids = Object.keys(G.heroes);
-      let n = 0;
-      for (let i = 0; i < ids.length; i++) {
-        const h = G.heroes[ids[i]];
-        if (h.status === 'dead') continue;
-        h.fatigue = Math.max(0, h.fatigue - 35);
-        h.morale = Math.min(100, h.morale + 5);
-        n++;
-      }
-      events.push(ev('toast', { text: '숙소에서 쉬었습니다 — ' + n + '명 피로 −35' }));
-      events.push(ev('lobby:changed', {}));
-      break;
-    }
-    case 'FEAST': {
-      const today = G.delegation.today;
-      const used = today.feast || 0;
-      if (used >= 2) { events.push(ev('toast', { text: '오늘은 두 번 먹었습니다' })); break; }
-      if (G.wallet.gold < 120 || (G.wallet.food.grain || 0) < 2) { events.push(ev('toast', { text: '골드 120과 곡물 2가 필요합니다' })); break; }
-      G.wallet.gold -= 120; G.wallet.food.grain -= 2;
-      today.feast = used + 1;
-      const ids = Object.keys(G.heroes);
-      for (let i = 0; i < ids.length; i++) {
-        const h = G.heroes[ids[i]];
-        if (h.status === 'dead') continue;
-        h.morale = Math.min(100, h.morale + 12);
-        h.trust = Math.min(100, h.trust + 1);
-      }
-      events.push(ev('toast', { text: '식당에서 함께 먹었습니다 — 사기 +12' }));
-      break;
-    }
-    case 'TRAIN': {
-      const today = G.delegation.today;
-      const used = today.train || 0;
-      if (used >= 3) { events.push(ev('toast', { text: '오늘 훈련은 세 번까지입니다' })); break; }
-      if (G.wallet.gold < 150) { events.push(ev('toast', { text: '골드가 부족합니다 (150)' })); break; }
-      G.wallet.gold -= 150;
-      today.train = used + 1;
-      const pi = G.progress.partyActive || 0;
-      const party = G.progress.parties[pi] || [];
-      let n = 0;
-      for (let i = 0; i < party.length; i++) {
-        const h = G.heroes[party[i]];
-        if (!h || h.status === 'dead') continue;
-        const job = JOBS[h.job];
-        if (!job || !job.combat) continue;
-        const ev1 = [];
-        const lv = addTrainExp(G, h, 80 + 6 * (G.facilities.training ? G.facilities.training.lv : 1));
-        grantCombatExp(G, h, 10, { traits: [] }, { spar: true });
-        n++;
-      }
-      events.push(ev('toast', { text: '훈련 완료 — ' + n + '명 EXP 획득' }));
-      events.push(ev('party:changed', {}));
-      break;
-    }
-    case 'FORGE_HONE': {
-      const h = G.heroes[action.id];
-      if (!h) break;
-      if (G.wallet.gold < 250 || (G.wallet.mat.ore || 0) < 6) { events.push(ev('toast', { text: '골드 250과 광석 6이 필요합니다' })); break; }
-      if (h.potential >= 0.15) { events.push(ev('toast', { text: '더는 단련할 수 없습니다' })); break; }
-      G.wallet.gold -= 250; G.wallet.mat.ore -= 6;
-      h.potential = Math.min(0.15, Math.round((h.potential + 0.01) * 100) / 100);
-      h.morale = Math.min(100, h.morale + 2);
-      events.push(ev('toast', { text: h.name + ' 단련 — 잠재력 +1%' }));
-      break;
-    }
-    case 'REGIME_SET': {
-      const r = REGIMES[action.regime];
-      if (!r) { events.push(ev('toast', { text: '알 수 없는 규율입니다' })); break; }
-      G.master.regime = r.id;
-      events.push(ev('toast', { text: '성역 규율 — ' + r.name }));
-      events.push(ev('lobby:changed', {}));
-      break;
-    }
-    case 'SHOP_BUY': {
-      events.push(ev('toast', { text: '상점에서 사고팔 수 있습니다' }));
-      break;
-    }
-    case 'SHOP_TRADE': {
-      const it = SHOP.items.filter(function (x) { return x.id === action.item; })[0];
-      if (!it) { events.push(ev('toast', { text: '없는 물건입니다' })); break; }
-      const qty = action.dir === 'sell' ? SHOP.sellQty : SHOP.buyQty;
-      if (action.dir === 'buy') {
-        const cost = it.buy * qty;
-        if (G.wallet.gold < cost) { events.push(ev('toast', { text: '골드가 부족합니다' })); break; }
-        G.wallet.gold -= cost;
-        if (it.food) G.wallet.food[it.mat] = (G.wallet.food[it.mat] || 0) + qty;
-        else G.wallet.mat[it.mat] = (G.wallet.mat[it.mat] || 0) + qty;
-        events.push(ev('toast', { text: it.name + ' ' + qty + '개 구입 — ' + cost + '골드' }));
-      } else {
-        const have = it.food ? (G.wallet.food[it.mat] || 0) : (G.wallet.mat[it.mat] || 0);
-        if (have < qty) { events.push(ev('toast', { text: it.name + '이(가) 부족합니다' })); break; }
-        if (it.food) G.wallet.food[it.mat] -= qty;
-        else G.wallet.mat[it.mat] -= qty;
-        G.wallet.gold += it.sell * qty;
-        events.push(ev('toast', { text: it.name + ' ' + qty + '개 판매 — ' + (it.sell * qty) + '골드' }));
+    case 'START_MAP': return doStartMap(G, action, events);
+    case 'MAP_TICK': return doMapTick(G, action, events);
+    case 'INTERVENE': return doIntervene(G, action, events);
+    case 'CLASH_END': return doClashEnd(G, action, events);
+    case 'SETTLE_MAP': {
+      if (G.map && G.map.done && !G.map.settled) {
+        G.map.settled = true;
+        settleMap(G, action.result || G.map.result, events);
       }
       break;
     }
-    case 'NEW_GAME':
-    case 'IMPORT':
-      events.push(ev('system:save', { kind: action.type }));
+    case 'MAP_RETREAT': return doMapRetreat(G, events);
+    case 'LAYOUT': {
+      if (action.id && FACILITY_BY_ID[action.id]) {
+        G.sanctum.layout[action.id] = { x: Math.max(0.03, Math.min(0.97, action.x)), y: Math.max(0.12, Math.min(0.9, action.y)) };
+      }
       break;
-    default:
-      events.push(ev('toast', { text: '알 수 없는 액션: ' + action.type }));
+    }
+    case 'APPOINT': return doAppoint(G, action, events);
+    case 'DISMISS': {
+      const r = dismissSubmaster(G, now);
+      events.push(ev('toast', { text: r.text }));
+      break;
+    }
+    case 'PURGE': return doPurge(G, action, events);
+    case 'ADVANCE': {
+      const res = advance(G, action.to, { maxUnits: action.maxUnits || 60000 });
+      G.lastSeenAt = action.to;
+      events.push(ev('world:report', res.report));
+      break;
+    }
+    case 'SOCIAL': {
+      formFactions(G, now);
+      const lines = socialEvent(G, now + (action.nudge || 0));
+      if (lines) events.push(ev('social:event', { lines: lines }));
+      break;
+    }
+    case 'RULING': {
+      const t = submasterRuling(G, now);
+      if (t) events.push(ev('toast', { text: t }));
+      break;
+    }
+    case 'ACK_TUTORIAL': {
+      G.progress.tutorial.step = action.step || 99;
+      if (action.done) G.progress.tutorial.done = true;
+      break;
+    }
+    case 'SPEED': {
+      G.settings.speed = action.speed === 2 ? 2 : 1;
+      if (G.map) G.map.speed = G.settings.speed;
+      break;
+    }
+    default: break;
   }
-  return { G: G, events: events };
+  return { events: events };
+}
+
+// ── 소환 ─────────────────────────────────────────────
+function doSummon(G, action, events) {
+  const ten = !!action.ten;
+  const free = ten && G.tickets && G.tickets.ten > 0;
+  const cost = ten ? SUMMON.ten : SUMMON.single;
+  if (!free && G.wallet.frag < cost) {
+    events.push(ev('toast', { text: '뫼비우스 파편이 부족하다. (' + cost + ' 필요)' }));
+    events.push(ev('summon:fail', { need: cost, have: G.wallet.frag }));
+    return { events: events };
+  }
+  if (free) G.tickets.ten -= 1;
+  else G.wallet.frag -= cost;
+  const owned = {};
+  for (let i = 0; i < G.order.length; i++) owned[G.order[i]] = 1;
+  const heroes = [];
+  const n = ten ? 10 : 1;
+  for (let i = 0; i < n; i++) {
+    let star = rollStar(G, 'sum' + G.stats.summons + '_' + i);
+    if (ten && i === n - 1 && star < SUMMON.guaranteeTen) star = SUMMON.guaranteeTen;
+    const pool = [];
+    for (let j = 0; j < FLOORS.length * 0 + 1; j++) { /* noop */ }
+    for (let j = 0; j < ROSTER_IDS.length; j++) {
+      const id = ROSTER_IDS[j];
+      const def = HERO_BY_ID[id];
+      if (!def || owned[id]) continue;
+      if (def.star === star && id !== TEREHEN.id) pool.push(id);
+    }
+    if (!pool.length) {
+      // 해당 성급이 모두 소진되면 가까운 성급에서
+      for (let s = 1; s <= 5 && !pool.length; s++) {
+        for (let j = 0; j < ROSTER_IDS.length; j++) {
+          const id = ROSTER_IDS[j]; const def = HERO_BY_ID[id];
+          if (def && !owned[id] && def.star === s && id !== TEREHEN.id) pool.push(id);
+        }
+      }
+    }
+    if (!pool.length) { G.wallet.frag += 40; continue; }
+    const id = pool[Math.floor(rng(G.seed, 'pool' + G.stats.summons + '_' + i)() * pool.length) % pool.length];
+    owned[id] = 1;
+    const h = addHero(G, id, G.lastSeenAt);
+    if (h) heroes.push(h);
+  }
+  G.stats.summons += n;
+  if (!free) { /* cost already */ }
+  // 빈 자리 자동 편성
+  const p = G.parties[G.activeParty];
+  for (let i = 0; i < heroes.length; i++) {
+    if (p.slots.length >= 6) break;
+    if (p.slots.some(function (s) { return s.hero === heroes[i].id; })) continue;
+    const job = JOBS[heroes[i].job.id];
+    p.slots.push({ hero: heroes[i].id, row: job && job.row === 'back' ? 'back' : 'front' });
+    if (!p.leader) p.leader = heroes[i].id;
+  }
+  log(G, G.lastSeenAt, '소환진', ten ? '10연차 소환 — ' + heroes.map(function (h) { return h.name; }).join(', ') : heroes.length ? heroes[0].name + '이(가) 문을 넘었다.' : '아무도 오지 않았다.');
+  events.push(ev('summon:done', { heroes: heroes.map(function (h) { return { id: h.id, name: h.name, star: h.star, talent: h.talent, talentKnown: h.talentKnown, art: h.art, job: h.job.id, title: h.title }; }), free: free, cost: free ? 0 : cost }));
+  return { events: events };
+}
+
+const ROSTER_IDS = Object.keys(HERO_BY_ID);
+
+function rollStar(G, salt) {
+  const r = rng(G.seed, salt)() * 100;
+  let acc = 0;
+  const keys = [1, 2, 3, 4, 5];
+  for (let i = 0; i < keys.length; i++) {
+    acc += SUMMON.rate[keys[i]];
+    if (r < acc) return keys[i];
+  }
+  return 1;
+}
+
+// ── 아이템 건네기 ──────────────────────────────────
+function doGift(G, action, events) {
+  const h = G.heroes[action.hero];
+  const itemId = action.item;
+  const item = ITEMS[itemId];
+  if (!h) return { events: [ev('toast', { text: '영웅이 없다.' })] };
+  if (!item) return { events: [ev('toast', { text: '아이템이 없다.' })] };
+  const have = G.items[itemId] || 0;
+  if (have <= 0) return { events: [ev('toast', { text: item.name + '이 없다.' })] };
+
+  if (itemId === TEREHEN.secretItem) {
+    if (h.id === TEREHEN.id && !h.secretAwakened) {
+      h.secretAwakened = true;
+      h.talentKnown = true;
+      h.talent = 'EX';
+      h.title = TEREHEN.title;
+      h.apt.command = Math.max(2, h.apt.command || 0);
+      h.skills = (h.skills || []).concat(['sk_bloom']).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      h.trust = Math.min(100, h.trust + TEREHEN.awakenTrust);
+      h.resolve = Math.min(100, h.resolve + TEREHEN.awakenResolve);
+      h.potential = Math.min(0.15, (h.potential || 0) + 0.05);
+      h.mind.push({ kind: 'awaken', text: '검집이 울었다. 손끝에서 빛이 새어 나왔다.', at: G.lastSeenAt, salience: 100 });
+      G.items[itemId] -= 1;
+      G.stats.awakenings++;
+      log(G, G.lastSeenAt, '숙소', '테레헨의 검집이 울었다. 규격 외의 재능이 개화했다 — 「' + TEREHEN.title + '」.');
+      events.push(ev('terchen:awaken', { heroId: h.id, name: h.name, title: TEREHEN.title, text: '빛바랜 흑철 검집의 안쪽, 작은 십자가 빛났다. 테레헨의 눈동자에 같은 모양이 떠올랐다.' }));
+      return { events: events };
+    }
+    // 다른 영웅에게는 평범한 잡템 — 소모하지 않는다.
+    h.trust = Math.min(100, h.trust + 1);
+    events.push(ev('toast', { text: h.name + '은(는) 낡은 검집을 들여다보다 돌려주었다. 아무 일도 일어나지 않았다.' }));
+    return { events: events };
+  }
+  const r = applyItem(G, h, item, nowOr(G));
+  if (!r.ok) return { events: [ev('toast', { text: r.text })] };
+  G.items[itemId] -= 1;
+  log(G, G.lastSeenAt, '숙소', h.name + '에게 ' + item.name + '을(를) 건넸다. ' + r.text);
+  events.push(ev('gift:done', { heroId: h.id, item: itemId, text: r.text }));
+  events.push(ev('toast', { text: r.text }));
+  return { events: events };
+}
+
+function nowOr(G) { return G.lastSeenAt; }
+
+function applyItem(G, h, item, now) {
+  if (item.kind === 'gift') {
+    h.trust = Math.min(100, h.trust + 8);
+    h.resolve = Math.min(100, h.resolve + 6);
+    return { ok: true, text: '신뢰 +8, 투지 +6.' };
+  }
+  if (item.kind === 'potion') {
+    h.status = h.status === 'tainted' ? 'tainted' : 'alive';
+    h.condition.injuryUntil = 0;
+    h.fatigue = Math.max(0, h.fatigue - 10);
+    return { ok: true, text: '부상이 나았다. 피로 −10.' };
+  }
+  if (item.kind === 'food') {
+    h.fatigue = Math.max(0, h.fatigue - 45);
+    h.morale = Math.min(100, h.morale + 6);
+    return { ok: true, text: '피로 −45, 사기 +6.' };
+  }
+  if (item.kind === 'purify') {
+    h.contamination = Math.max(0, (h.contamination || 0) - 50);
+    if (h.status === 'tainted' && h.contamination < 100) h.status = 'alive';
+    return { ok: true, text: '오염 −50.' };
+  }
+  if (item.kind === 'stone') {
+    return { ok: false, text: '승급석은 가방에서 영웅 상세의 승급 의식으로 쓴다.' };
+  }
+  return { ok: false, text: '지금은 쓸 수 없다.' };
+}
+
+function doEquip(G, action, events) {
+  const h = G.heroes[action.hero];
+  const item = ITEMS[action.item];
+  if (!h || !item || item.kind !== 'gear') return { events: [ev('toast', { text: '장비가 아니다.' })] };
+  if ((G.items[item.id] || 0) <= 0) return { events: [ev('toast', { text: item.name + '이 없다.' })] };
+  h.gear = h.gear || {};
+  const old = h.gear[item.slot || 'weapon'];
+  if (old) G.items[old] = (G.items[old] || 0) + 1;
+  h.gear[item.slot || 'weapon'] = item.id;
+  G.items[item.id] -= 1;
+  h.trust = Math.min(100, h.trust + 1);
+  log(G, G.lastSeenAt, '숙소', h.name + '에게 ' + item.name + '을(를) 쥐여 주었다.');
+  events.push(ev('gift:done', { heroId: h.id, text: h.name + ' — ' + item.name + ' 장착.' }));
+  events.push(ev('toast', { text: h.name + ' — ' + item.name + ' 장착.' }));
+  return { events: events };
+}
+
+function doUseStone(G, action, events) {
+  const r = manualScreen(G, action.stone, action.hero);
+  if (!r.ok) return { events: [ev('toast', { text: r.text })] };
+  events.push(ev('stone:done', { text: r.text, heroId: action.hero }));
+  events.push(ev('toast', { text: r.text }));
+  return { events: events };
+}
+
+function doAppraise(G, action, events) {
+  const h = G.heroes[action.hero];
+  if (!h) return { events: [ev('toast', { text: '영웅이 없다.' })] };
+  if (h.talentKnown) return { events: [ev('toast', { text: '이미 감정했다.' })] };
+  const t = TALENT[h.talent] || TALENT.B;
+  const cost = h.talent === 'S' || h.talent === 'EX' ? 800 : 200;
+  if (G.wallet.gold < cost) return { events: [ev('toast', { text: '금이 부족하다. (' + cost + ' 필요)' })] };
+  G.wallet.gold -= cost;
+  h.talentKnown = true;
+  h.latentKnown = !!h.latentApt;
+  h.trust = Math.min(100, h.trust + 2);
+  log(G, G.lastSeenAt, '훈련소', h.name + '의 적성 감정 — 재능 ' + h.talent + ', 주적성 ' + mainFamily(h) + '.');
+  events.push(ev('appraise:done', { heroId: h.id, grade: h.talent, name: h.name, latent: h.latentApt || null, text: h.name + '의 재능은 ' + h.talent + ' — ' + t.name + '. 주적성은 ' + FAMILY_NAME[mainFamily(h)] + '.' }));
+  return { events: events };
+}
+
+export function mainFamily(h) {
+  const apt = h.apt || {};
+  let best = 'sword', bv = -1;
+  for (const k in apt) if (apt[k] > bv) { bv = apt[k]; best = k; }
+  return best;
+}
+
+function doJob(G, action, events) {
+  const h = G.heroes[action.hero];
+  const job = JOBS[action.job];
+  if (!h || !job) return { events: [ev('toast', { text: '직업을 바꿀 수 없다.' })] };
+  if (h.job.id === job.id) return { events: [ev('toast', { text: '이미 그 보직이다.' })] };
+  const fit = jobFit({ apt: h.apt, latentKnown: h.latentKnown, latentApt: h.latentApt, id: h.id, secretAwakened: h.secretAwakened }, job.id);
+  h.jobHistory.push({ id: h.job.id, from: h.job.since, to: G.lastSeenAt, why: 'change' });
+  h.job = { id: job.id, since: G.lastSeenAt, battles: 0, changed: true };
+  const add = (JOB_SKILLS[job.id] || []);
+  for (let i = 0; i < add.length; i++) if (h.skills.indexOf(add[i]) < 0) h.skills.push(add[i]);
+  if (h.skills.length > 4) h.skills = h.skills.slice(0, 4);
+  h.mind.push({ kind: 'job_change', text: job.name + '으로 보직을 옮겼다.', at: G.lastSeenAt });
+  if (fit < 0.7) h.trust = Math.max(0, h.trust - 3);
+  log(G, G.lastSeenAt, '전술소', h.name + '의 보직을 ' + job.name + '으로 바꿨다. 적합도 ' + Math.round(fit * 100) + '%.');
+  events.push(ev('job:done', { text: h.name + ' → ' + job.name + ' (적합도 ' + Math.round(fit * 100) + '%)', fit: fit }));
+  return { events: events };
+}
+
+function doPromote(G, action, events) {
+  const h = G.heroes[action.hero];
+  if (!h) return { events: [ev('toast', { text: '영웅이 없다.' })] };
+  if (h.status === 'tainted') return { events: [ev('toast', { text: '오염된 영웅은 승급할 수 없다. 정화의 물이 필요하다.' })] };
+  const cap = statCap(h.starNow);
+  if (h.level < cap) return { events: [ev('toast', { text: '레벨 상한(' + cap + ')에 도달해야 승급할 수 있다.' })] };
+  if (h.starNow >= 7) return { events: [ev('toast', { text: '이미 ★7이다.' })] };
+  const cost = ASCEND_COST[h.starNow];
+  if (!cost) return { events: [ev('toast', { text: '승급할 수 없다.' })] };
+  if ((G.items.it_promote || 0) < cost.stone) return { events: [ev('toast', { text: '승급석이 부족하다. (' + cost.stone + ' 필요)' })] };
+  if (G.wallet.gold < cost.gold) return { events: [ev('toast', { text: '금이 부족하다. (' + cost.gold + ' 필요)' })] };
+  const t = TALENT[h.talent] || TALENT.B;
+  let fail = 0;
+  if (h.starNow >= 3) fail = h.starNow === 3 ? ASCEND.fail4 : h.starNow === 4 ? ASCEND.fail5 : ASCEND.fail6;
+  fail = Math.max(0.02, fail - t.ascend);
+  G.items.it_promote -= cost.stone;
+  G.wallet.gold -= cost.gold;
+  const r = rng(G.seed, 'promote' + h.id + h.starNow + G.stats.promoted)();
+  if (r < fail) {
+    h.contamination = Math.min(100, (h.contamination || 0) + ASCEND.contamination);
+    if (h.contamination >= ASCEND.taintAt) h.status = 'tainted';
+    log(G, G.lastSeenAt, '합성제단', h.name + '의 승급 의식이 실패했다. 오염 +' + ASCEND.contamination + (h.status === 'tainted' ? ' — 영상이 진짜였다.' : ''));
+    events.push(ev('promote:fail', { heroId: h.id, text: '승급 의식이 흔들렸다. ' + h.name + '의 오염이 ' + h.contamination + '이 되었다.' + (h.status === 'tainted' ? ' 오염 상태 — 스탯 −20%, 승급 불가.' : '') }));
+    return { events: events };
+  }
+  h.starNow += 1;
+  G.stats.promoted++;
+  h.trust = Math.min(100, h.trust + 3);
+  log(G, G.lastSeenAt, '합성제단', h.name + '이(가) ' + h.starNow + '성이 되었다.');
+  events.push(ev('promote:ok', { heroId: h.id, star: h.starNow, text: h.name + '이(가) ' + h.starNow + '성이 되었다. 상한 Lv' + statCap(h.starNow) + '.' }));
+  return { events: events };
+}
+
+function doTrain(G, action, events) {
+  const cost = 60;
+  if (G.wallet.gold < cost) return { events: [ev('toast', { text: '금이 부족하다.' })] };
+  G.wallet.gold -= cost;
+  const p = G.parties[G.activeParty];
+  let ups = 0;
+  for (let i = 0; i < p.slots.length; i++) {
+    const h = G.heroes[p.slots[i].hero];
+    if (!h || h.status === 'injured') continue;
+    if (addExp(G, h, 40)) ups++;
+    h.fatigue = Math.min(100, h.fatigue + 8);
+  }
+  log(G, G.lastSeenAt, '훈련소', '부대를 훈련시켰다. 경험 +40.');
+  if (ups) events.push(ev('toast', { text: '훈련 완료 — ' + ups + '명 레벨 상승.' }));
+  else events.push(ev('toast', { text: '훈련 완료 — 경험 +40.' }));
+  events.push(ev('party:changed'));
+  return { events: events };
+}
+
+function doRest(G, action, events) {
+  const p = G.parties[G.activeParty];
+  for (let i = 0; i < p.slots.length; i++) {
+    const h = G.heroes[p.slots[i].hero];
+    if (!h) continue;
+    h.fatigue = Math.max(0, h.fatigue - 25);
+    h.morale = Math.min(100, h.morale + 5);
+  }
+  log(G, G.lastSeenAt, '숙소', '부대가 숙소에서 쉬었다.');
+  events.push(ev('toast', { text: '숙소에서 쉬었다. 피로 −25.' }));
+  return { events: events };
+}
+
+function doMine(G, action, events) {
+  if (G.sanctum.lv < 2) return { events: [ev('toast', { text: '광산은 성역 Lv2에 열린다.' })] };
+  if (G.lastMineAt && G.lastSeenAt - G.lastMineAt < ECONOMY.mineCooldownMin * 60000) {
+    const left = Math.ceil((ECONOMY.mineCooldownMin * 60000 - (G.lastSeenAt - G.lastMineAt)) / 60000);
+    return { events: [ev('toast', { text: '광산이 식었다. ' + left + '분 뒤에 다시 캘 수 있다.' })] };
+  }
+  G.lastMineAt = G.lastSeenAt;
+  const kinds = ['guide', 'relic', 'external', 'revelation', 'fake'];
+  const kind = kinds[Math.floor(rng(G.seed, 'mine' + G.lastMineAt)() * kinds.length) % kinds.length];
+  const floor = 1 + Math.floor(rng(G.seed, 'minef' + G.lastMineAt)() * Math.max(1, G.progress.bestFloor || 1));
+  const st = makeStone(G, { kind: kind, floor: floor, title: floor + '층의 채굴 기록', tags: ['채굴'], insightBase: 1, fearBase: VISION.kinds[kind].fear, at: G.lastSeenAt, auto: false });
+  G.stones.push(st);
+  if (G.stones.length > VISION.cap) G.stones.shift();
+  const gold = 40 + Math.floor(rng(G.seed, 'mineg' + G.lastMineAt)() * 60);
+  G.wallet.gold += gold;
+  log(G, G.lastSeenAt, '광산', '재생석 1개를 캐냈다. 금 +' + gold + '.');
+  events.push(ev('mine:done', { stone: st, gold: gold, text: '재생석 「' + st.title + '」을 캐냈다. 금 +' + gold + '.' }));
+  return { events: events };
+}
+
+function doBuy(G, action, events) {
+  const item = ITEMS[action.item];
+  if (!item) return { events: [ev('toast', { text: '상점에 없는 물건이다.' })] };
+  const qty = Math.max(1, Math.min(99, action.qty || 1));
+  const cost = item.price * qty;
+  if (G.wallet.gold < cost) return { events: [ev('toast', { text: '금이 부족하다.' })] };
+  G.wallet.gold -= cost;
+  G.items[item.id] = (G.items[item.id] || 0) + qty;
+  events.push(ev('toast', { text: item.name + ' ×' + qty + ' 구매. 금 −' + cost + '.' }));
+  return { events: events };
+}
+
+// ── 스테이지 맵 ─────────────────────────────────────
+function doStartMap(G, action, events) {
+  const floor = action.floor || G.progress.floor;
+  const def = FLOOR_MAP[floor];
+  if (!def) return { events: [ev('toast', { text: '없는 층이다.' })] };
+  if (floor > (G.progress.bestFloor || 0) + 1) return { events: [ev('toast', { text: '이전 층을 먼저 클리어해야 한다.' })] };
+  const p = G.parties[G.activeParty];
+  if (!p.slots.length) return { events: [ev('toast', { text: '부대가 비어 있다. 편성부터 하자.' })] };
+  const ready = p.slots.filter(function (s) { const h = G.heroes[s.hero]; return h && h.status !== 'injured'; });
+  if (!ready.length) return { events: [ev('toast', { text: '출격 가능한 영웅이 없다. 부상자를 쉬게 하자.' })] };
+  G.progress.mapSeq = (G.progress.mapSeq || 0) + 1;
+  G.map = generateMap(G, def);
+  G.map.party = p.slots.map(function (s) { return s.hero; });
+  G.map.leader = p.leader || p.slots[0].hero;
+  G.map.floorsDef = { floor: def.floor, name: def.name, quest: def.quest, theme: def.theme, boss: def.boss };
+  G.progress.floor = floor;
+  log(G, G.lastSeenAt, '탑의 문', floor + '층 「' + def.name + '」에 부대를 올렸다. ' + def.intro);
+  events.push(ev('map:start', { floor: floor, map: G.map }));
+  return { events: events };
+}
+
+function doMapTick(G, action, events) {
+  const map = G.map;
+  if (!map || map.done) return { events: events };
+  if (map.pending) return { events: events };
+  const dt = Math.max(0.1, Math.min(3, action.dt || 0.5));
+  const list = mapTick(G, dt);
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (e.kind === 'encounter') {
+      if (!map.pending) {
+        map.pending = { patrol: e.patrol };
+        events.push(ev('map:encounter', { patrol: e.patrol }));
+      }
+    } else if (e.kind === 'end') {
+      events.push(ev('map:end', { result: map.result }));
+    } else if (e.kind === 'supply') {
+      G.master.interference = Math.min(100, G.master.interference + 10);
+      map.lastEvent = e.text;
+    } else if (e.kind === 'trap') {
+      map.squad.delay = 3;
+      map.lastEvent = e.text;
+    } else if (e.kind === 'mist') {
+      map.lastEvent = e.text;
+    } else if (e.kind === 'shrine') {
+      map.lastEvent = e.text;
+    } else if (e.kind === 'recon' || e.kind === 'move' || e.kind === 'plan' || e.kind === 'relic') {
+      map.lastEvent = e.text;
+    }
+  }
+  events.push(ev('map:tick', { map: map, list: list }));
+  return { events: events };
+}
+
+function doIntervene(G, action, events) {
+  const map = G.map;
+  const kind = action.kind;
+  if (!map) return { events: events };
+  let cost = 0;
+  if (kind === 'reroute') cost = 10;
+  else if (kind === 'priority') cost = 15;
+  else if (kind === 'retreat') cost = 30;
+  if (G.master.interference < cost) return { events: [ev('toast', { text: '간섭력이 부족하다.' })] };
+  if (kind === 'reroute' && action.node) {
+    const path = findPath(map, map.squad.node, action.node);
+    if (path.length) {
+      map.squad.path = path;
+      map.squad.goal = action.node;
+      map.squad.moving = false;
+      map.squad.to = null;
+      map.squad.prog = 0;
+      G.master.interference -= cost;
+      events.push(ev('toast', { text: '경로를 바꿨다.' }));
+    }
+  } else if (kind === 'priority') {
+    map.objectives.main.priority = (map.objectives.main.priority || 'main') === 'main' ? 'bonus' : 'main';
+    G.master.interference -= cost;
+    events.push(ev('toast', { text: '목표 우선순위를 바꿨다.' }));
+  } else if (kind === 'retreat') {
+    G.master.interference -= cost;
+    map.done = true;
+    map.result = { win: false, reason: 'retreat', text: '마스터가 부대를 불러들였다.' };
+    events.push(ev('map:end', { result: map.result }));
+  }
+  return { events: events };
+}
+
+function doMapRetreat(G, events) {
+  const map = G.map;
+  if (!map) return { events: events };
+  map.done = true;
+  map.result = { win: false, reason: 'retreat', text: '부대가 스스로 물러났다. 사망은 없다.' };
+  events.push(ev('map:end', { result: map.result }));
+  return { events: events };
+}
+
+// 교전 세팅 — UI가 clash를 만들 때 사용
+export function clashSetup(G, patrolId, boosts) {
+  const map = G.map;
+  const patrol = map.patrols.filter(function (p) { return p.id === patrolId; })[0];
+  if (!patrol) return null;
+  const allies = [];
+  const p = G.parties[G.activeParty];
+  for (let i = 0; i < p.slots.length; i++) {
+    const s = p.slots[i];
+    const h = G.heroes[s.hero];
+    if (!h || h.status === 'injured' || h.status === 'dead') continue;
+    const meta = heroStats(G, h, { law: G.sanctum.law });
+    meta.row = s.row;
+    allies.push(meta);
+  }
+  return {
+    allies: allies, enemies: patrol.units.map(function (u) { return Object.assign({}, u, { hp: u.hp, maxHp: u.maxHp }); }),
+    seed: G.seed + ':clash:' + map.tick + ':' + patrolId, floor: map.floor,
+    regime: G.sanctum.regime, law: G.sanctum.law, patrolId: patrolId,
+    brief: '전열이 막고 후열이 쏜다. 부대장은 ' + (G.heroes[map.leader] ? G.heroes[map.leader].name : '?') + '.'
+  };
+}
+
+function doClashEnd(G, action, events) {
+  const map = G.map;
+  if (!map) return { events: events };
+  const patrol = map.patrols.filter(function (p) { return p.id === action.patrol; })[0];
+  const res = action.result;
+  if (!patrol || !res) return { events: events };
+  const p = G.parties[G.activeParty];
+  // 영웅 결과 반영
+  for (let i = 0; i < res.allies.length; i++) {
+    const r = res.allies[i];
+    const h = G.heroes[r.id];
+    if (!h) continue;
+    h.battles = (h.battles || 0) + 1;
+    h.job.battles = (h.job.battles || 0) + 1;
+    if (r.death) {
+      removeHero(G, r.id, 'battle', G.lastSeenAt, map.floor + '층');
+      events.push(ev('hero:death', { id: r.id, name: r.name }));
+      continue;
+    }
+    if (r.injury) {
+      h.status = h.status === 'tainted' ? 'tainted' : 'injured';
+      h.condition.injuryUntil = G.lastSeenAt + 3 * 86400000;
+      h.fatigue = Math.min(100, h.fatigue + 18);
+    } else {
+      h.fatigue = Math.min(100, h.fatigue + 9);
+    }
+    h.morale = Math.max(0, h.morale - (res.win ? 2 : 7));
+    h.trust = Math.max(0, Math.min(100, h.trust + (res.win ? 1 : -2)));
+    h.resolve = Math.min(100, h.resolve + (res.win ? 3 : 1));
+    if (r.dealt > 0) {
+      h.combatExp = (h.combatExp || 0) + Math.round(r.dealt / 12) + 6;
+      checkTrait(G, h, events);
+    }
+    if (res.win) addExp(G, h, 30 + map.floor * 8);
+  }
+  if (res.win) {
+    patrol.alive = false;
+    map.lastEvent = '적 부대를 ' + res.enemiesDown + '기 쓰러뜨렸다.';
+    log(G, G.lastSeenAt, map.floor + '층', '교전 승리 — ' + res.text);
+  } else {
+    map.lastEvent = '부대가 밀렸다. ' + res.text;
+    log(G, G.lastSeenAt, map.floor + '층', '교전 패배 — ' + res.text);
+    // 패배 시 부대는 이전 노드로 물러난다
+    if (!map.squad.moving) {
+      map.squad.node = map.squad.from || map.start;
+    }
+    map.squad.path = [];
+    map.squad.moving = false;
+    map.squad.to = null;
+    map.squad.prog = 0;
+  }
+  map.pending = null;
+  map.lastClash = { win: res.win, at: G.lastSeenAt };
+  // 사망·첫 클리어 기록은 맵 종료에서 한 번에
+  map.clashCount = (map.clashCount || 0) + 1;
+  if (res.deaths && res.deaths.length) map.deathLog = (map.deathLog || []).concat(res.deaths.map(function (d) { return { id: d.id, name: d.name }; }));
+  // 파티가 전멸했으면 패배
+  const left = p.slots.filter(function (s) { return !!G.heroes[s.hero]; });
+  if (!left.length) {
+    map.done = true;
+    map.result = { win: false, reason: 'wipe', text: '부대가 전멸했다.' };
+    events.push(ev('map:end', { result: map.result }));
+  }
+  events.push(ev('clash:applied', { win: res.win }));
+  return { events: events };
+}
+
+function checkTrait(G, h, events) {
+  const owned = Object.keys(h.traits || {});
+  if (owned.length >= TRAIT_MAX) return;
+  for (let i = 0; i < TRAIT_STEPS.length; i++) {
+    if (h.combatExp >= TRAIT_STEPS[i] && owned.length < TRAIT_MAX) {
+      const pool = ['t_survival', 't_vanguard', 't_marksman', 't_guardian', 't_blooded', 't_iron_will', 't_calm'];
+      const pick = pool[Math.floor(rng(G.seed, 'trait' + h.id + i)() * pool.length) % pool.length];
+      if (!h.traits[pick]) {
+        h.traits[pick] = 1;
+        events.push(ev('trait', { heroId: h.id, name: h.name, trait: pick, traitName: TRAITS[pick].name }));
+      }
+      break;
+    }
+  }
+}
+
+function addExp(G, h, amount) {
+  let up = 0;
+  h.exp = (h.exp || 0) + amount;
+  const cap = statCap(h.starNow);
+  while (h.level < cap) {
+    const need = expToNext(h.level);
+    if (h.exp < need) break;
+    h.exp -= need;
+    h.level++;
+    up++;
+  }
+  if (h.level >= cap) h.exp = Math.min(h.exp, expToNext(h.level));
+  return up > 0;
+}
+
+// 맵 종료 정산 — 보상·기록·해금
+export function settleMap(G, result, events) {
+  const map = G.map;
+  if (!map) return;
+  const def = FLOOR_MAP[map.floor] || { name: map.name, floor: map.floor };
+  const win = !!(result && result.win);
+  const first = win && (G.progress.cleared || []).indexOf(map.floor) < 0;
+  if (win) {
+    if (first) G.progress.cleared.push(map.floor);
+    G.progress.bestFloor = Math.max(G.progress.bestFloor || 0, map.floor);
+    const gold = Math.round((REWARD.gold + map.floor * REWARD.perFloorGold) * (win ? 1 : 0.3));
+    const frag = Math.round(REWARD.frag + map.floor * REWARD.perFloorFrag);
+    G.wallet.gold += gold;
+    G.wallet.frag += frag;
+    G.sanctum.clears = (G.sanctum.clears || 0) + 1;
+    G.sanctum.lv = Math.max(G.sanctum.lv, 3 + Math.floor(G.progress.cleared.length / 2));
+    let extra = '';
+    if (REWARD.stoneAt.indexOf(map.floor) >= 0) {
+      G.items.it_promote = (G.items.it_promote || 0) + 1;
+      extra += ' 승급석 +1.';
+    }
+    if (map.floor === 1 && !G.progress.claimed.hilts) {
+      G.progress.claimed.hilts = true;
+      G.items.it_hilts = (G.items.it_hilts || 0) + 1;
+      extra += ' 빛바랜 흑철 검집 +1.';
+    }
+    // 재생석 보너스
+    if (map.floor % 2 === 0 || first) {
+      const st = makeStone(G, { kind: first ? 'guide' : 'external', floor: map.floor, title: map.floor + '층 ' + (map.name || '') + ' — ' + (first ? '첫 공략' : '재공략'), tags: ['클리어'], insightBase: 1, at: G.lastSeenAt, auto: true });
+      G.stones.push(st);
+      if (G.stones.length > VISION.cap) G.stones.shift();
+      extra += ' 재생석 +1.';
+    }
+    log(G, G.lastSeenAt, '탑의 문', map.floor + '층 「' + (map.name || def.name) + '」 클리어. 금 +' + gold + ', 파편 +' + frag + '.' + extra);
+    // 영상석 기록·자동 상영
+    const stone = recordVision(G, { floor: map.floor, name: map.name, win: true, firstClear: first, deaths: map.deathLog || [], boss: def.boss });
+    if (stone) autoScreen(G, stone);
+    formFactions(G, G.lastSeenAt);
+    events.push(ev('map:settled', { win: true, gold: gold, frag: frag, first: first, extra: extra, floor: map.floor }));
+  } else {
+    const gold = Math.round((REWARD.gold + map.floor * REWARD.perFloorGold) * 0.3);
+    G.wallet.gold += gold;
+    log(G, G.lastSeenAt, '탑의 문', map.floor + '층에서 후퇴했다. 금 +' + gold + ' (30%).');
+    const stone = recordVision(G, { floor: map.floor, name: map.name, win: false, firstClear: false, deaths: map.deathLog || [], boss: def.boss });
+    if (stone) autoScreen(G, stone);
+    events.push(ev('map:settled', { win: false, gold: gold, frag: 0, first: false, extra: '', floor: map.floor }));
+  }
+  G.stats.battles += 1;
+  if (win) G.stats.wins += 1;
+  G.master.interference = Math.min(100, G.master.interference + (win ? 20 : 8));
+  map.done = true;
+  map.result = result;
+  G.map = map;
+}
+
+function doAppoint(G, action, events) {
+  const r = appointSubmaster(G, action.hero, G.lastSeenAt);
+  events.push(ev('toast', { text: r.text }));
+  if (r.ok) events.push(ev('submaster:changed'));
+  return { events: events };
+}
+
+function doPurge(G, action, events) {
+  const r = purge(G, action.hero, G.lastSeenAt);
+  events.push(ev(r.ok ? 'purge:done' : 'toast', { text: r.text, ok: r.ok }));
+  return { events: events };
 }

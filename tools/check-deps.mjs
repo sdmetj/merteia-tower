@@ -117,18 +117,7 @@ for (const f of files) {
 }
 
 // 5. 파일 수
-if (files.length > 45) warns.push(`파일 수 ${files.length}개 (권장 45 이하)`);
-
-// 6. 미등록 기능 id
-const unlocks = fs.readFileSync(path.join(SRC, 'data/unlocks.js'), 'utf8');
-for (const f of files) {
-  const text = fs.readFileSync(f, 'utf8');
-  const re = /isOpen\(([^,]+),\s*'([^']+)'\)/g;
-  let m;
-  while ((m = re.exec(text))) {
-    if (unlocks.indexOf("'" + m[2] + "'") < 0) errors.push(`${rel(f)} 미등록 기능 id '${m[2]}'`);
-  }
-}
+if (files.length > 70) warns.push(`파일 수 ${files.length}개 (권장 70 이하)`);
 
 // 7. 시간·위임 경계
 for (const f of files) {

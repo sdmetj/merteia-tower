@@ -1,21 +1,8 @@
-// 팔레트 — 다크 네이비 + 코발트 단일 포인트. 90년대 갈색·금테 금지.
+// 색·공통 상수 (render)
 export const C = {
-  bg0: '#0A0F18',
-  bg1: '#131A26',
-  bg2: '#1A2333',
-  line: '#2A3547',
-  text: '#E8EDF5',
-  text2: '#93A2B8',
-  point: '#4C6FFF',
-  amber: '#F2B441',
-  danger: '#E4483C',
-  success: '#34C08A',
-  elf: '#7FE0C4'
+  ink: '#05070C', ink2: '#0A0F18', ink3: '#111826',
+  gold: '#D9BC82', goldHi: '#F4E0AE', goldDim: '#8A7245',
+  text: '#EDE8DC', text2: '#9AA2B1', text3: '#6A7383',
+  danger: '#E4574C', success: '#59C99A', spirit: '#7FD6C4', blue: '#7C9CE8',
+  front: '#C9A46A', back: '#7FA8C9'
 };
-
-export const EL = {
-  fire: '#E4573C', water: '#3C8CE4', wind: '#4FC08A',
-  earth: '#C08A4F', light: '#F2E06B', dark: '#9B6BE4'
-};
-
-export const RARITY = { 1: '#8A94A6', 2: '#6FA8FF', 3: '#A98BFF', 4: '#F2B441', 5: '#E4573C' };

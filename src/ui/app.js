@@ -1,211 +1,233 @@
-// 앱 컨트롤러 — 화면 전환·이벤트 처리·모달. 로직은 engine에 있다.
+// 앱 컨트롤러 — 화면 전환·이벤트 처리. 로직은 engine.
 import { dispatch } from '../engine/actions.js';
-import { renderTopbar, renderTabbar, tabOpen } from './hud.js';
-import { renderTower } from './screens/tower.js';
-import { mountLobby, updateLobbyChrome } from './screens/lobby.js';
-import { renderHeroes } from './screens/heroes.js';
-import { renderParty } from './screens/party.js';
-import { renderSummon } from './screens/summon.js';
-import { renderLog } from './screens/log.js';
-import { openBattle } from './modals/battle.js';
-import { heroSheet, fusionSheet, pickPartyHero } from './modals/hero.js';
-import { openDelegation } from './modals/delegation.js';
-import { openReport } from './modals/report.js';
-import { showUnlockQueue } from './modals/unlock.js';
-import { openFacility, openRegime } from './modals/facility.js';
-import { openShop } from './modals/shop.js';
-import { showSummonResult } from './modals/summonResult.js';
-import { startTutorial, showTutorialReveal } from './tutorial.js';
-import { setupDev } from './dev.js';
-import { toast } from './toast.js';
-import { isOpen } from '../engine/progression.js';
-import { esc } from './dom.js';
+import { renderHud, renderDock } from './hud.js';
+import { renderHub, openFacility } from './hub.js';
+import { renderHeroes, renderParty, openHero } from './roster.js';
+import { renderSummon, showSummonResult } from './summon.js';
+import { renderVisions } from './visions.js';
+import { renderJournal, renderPolitics } from './journal.js';
+import { renderBag, openBag } from './bag.js';
+import { renderMap, openClash } from './battle.js';
+import { openSheet, closeSheet, toast, esc, fmt, artBg } from './dom.js';
+import { FLOOR_MAP } from '../data/floors.js';
+import { TALENT, TEREHEN } from '../data/balance.js';
+import { ITEMS } from '../data/items.js';
 
 export function createApp(G, opts) {
   const app = {
-    G: G,
-    screen: 'lobby',
-    editing: false,
-    logTab: 'journal',
-    save: opts.save,
-    act: act,
-    dispatch: dispatch,
-    refresh: refresh,
-    go: go,
-    toggleEdit: toggleEdit,
-    open: open,
-    close: close,
-    toast: toast,
-    startBattle: startBattle,
-    openDelegation: function () { openDelegation(app); },
-    openReport: function (r) { openReport(app, r); },
-    openDayDungeon: openDayDungeon,
+    G: G, screen: 'hub', loop: null, timer: null, clash: null,
+    go: go, refresh: refresh, action: action, act: act, save: opts.save,
     openFacility: function (id) { openFacility(app, id); },
-    openRegime: function () { openRegime(app); },
-    openShop: function () { openShop(app); },
-    heroSheet: function (id) { heroSheet(app, id); },
-    fusionSheet: function (id) { fusionSheet(app, id); },
-    pickPartyHero: function () { pickPartyHero(app); },
-    showUnlockQueue: function () { if (!document.getElementById('battle')) showUnlockQueue(app); },
-    showSummonResult: function (hs) { showSummonResult(app, hs); },
-    cycleParty: cycleParty,
-    tutorialSummon: tutorialSummon,
-    newGame: newGame
+    openHero: function (id) { openHero(app, id); },
+    openBag: function (sel) { openBag(app, sel); },
+    close: closeSheet, toast: toast,
+    showCine: showCine
   };
 
-  function act(action) {
-    const res = dispatch(app.G, action);
+  function act(actionObj) {
+    const res = dispatch(app.G, actionObj);
     handleEvents(res.events || []);
+    if (app.save) app.save(app.G);
     return res.events || [];
   }
 
   function handleEvents(events) {
-    let needRefresh = false;
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
-      if (e.kind === 'toast') toast(e.payload.text);
-      if (e.kind === 'summon:done') showSummonResult(app, e.payload.heroes);
-      if (e.kind === 'world:report') openReport(app, e.payload);
-      if (e.kind === 'trait') {
-        toast(e.payload.name + ' — 특성 「' + e.payload.traitName + '」 각성');
-        needRefresh = true;
-      }
-      if (e.kind === 'unlock:new') needRefresh = true;
-      if (e.kind === 'party:changed' || e.kind === 'lobby:changed') needRefresh = true;
-      if (e.kind === 'hero:ascend' || e.kind === 'hero:fused') needRefresh = true;
+      const p = e.payload || {};
+      if (e.kind === 'toast') toast(p.text || '', p.bad);
+      else if (e.kind === 'summon:done') showSummonResult(app, p);
+      else if (e.kind === 'summon:fail') toast('뫼비우스 파편이 부족하다.', true);
+      else if (e.kind === 'terchen:awaken') showAwaken(app, p);
+      else if (e.kind === 'appraise:done') showAppraise(app, p);
+      else if (e.kind === 'promote:ok' || e.kind === 'promote:fail') { toast(p.text, e.kind === 'promote:fail'); }
+      else if (e.kind === 'hero:death') toast(p.name + '이(가) 돌아오지 못했다.', true);
+      else if (e.kind === 'trait') toast(p.text || (p.name + ' — 「' + p.traitName + '」 각성'));
+      else if (e.kind === 'map:start') { go('map'); }
+      else if (e.kind === 'map:encounter') { openClash(app, p.patrol); }
+      else if (e.kind === 'map:end') { settleAndShow(app, p.result); }
+      else if (e.kind === 'map:settled') { showMapResult(app, p); }
+      else if (e.kind === 'world:report') { showOffline(app, p); }
+      else if (e.kind === 'social:event') { /* 일지에 이미 기록 */ }
+      else if (e.kind === 'purge:done') { closeSheet(); toast(p.text); refresh(); }
+      else if (e.kind === 'job:done' || e.kind === 'gift:done' || e.kind === 'stone:done') { /* 화면 갱신 */ }
     }
-    if (app.save) app.save(app.G);
-    if (needRefresh) refresh();
+    if (!app.clash) refresh();
+  }
+
+  function go(name) {
+    stopLoops();
+    app.screen = name;
+    if (name === 'hub' || name === 'heroes' || name === 'party' || name === 'summon' || name === 'visions' || name === 'journal' || name === 'politics' || name === 'bag' || name === 'map') {
+      closeSheet();
+    }
+    render();
+  }
+
+  function stopLoops() {
+    if (app.loop) { cancelAnimationFrame(app.loop); app.loop = null; }
+    if (app.timer) { clearInterval(app.timer); app.timer = null; }
+  }
+
+  function render() {
+    renderHud(app.G, app);
+    renderDock(app.G, app);
+    const root = document.getElementById('stage');
+    root.innerHTML = '';
+    if (app.screen === 'heroes') renderHeroes(app, root);
+    else if (app.screen === 'party') renderParty(app, root);
+    else if (app.screen === 'summon') renderSummon(app, root);
+    else if (app.screen === 'visions') renderVisions(app, root);
+    else if (app.screen === 'journal') renderJournal(app, root);
+    else if (app.screen === 'politics') renderPolitics(app, root);
+    else if (app.screen === 'bag') renderBag(app, root);
+    else if (app.screen === 'map') renderMap(app, root);
+    else renderHub(app, root);
   }
 
   function refresh() {
-    renderTopbar(app.G, app);
-    const root = document.getElementById('screen');
+    renderHud(app.G, app);
+    renderDock(app.G, app);
+    if (app.screen === 'map') { /* 맵은 자체 루프가 그린다 */ return; }
+    const root = document.getElementById('stage');
     if (!root) return;
-    const active = app.screen === 'lobby' ? (app.editing ? 'lobby' : null) : app.screen;
-    renderTabbar(app.G, active, function (t) {
-      if (t === 'lobby') {
-        if (!app.editing) { app.go('lobby'); app.toggleEdit(true); }
-        else app.toggleEdit(false);
-      } else {
-        app.go(t);
-      }
-    });
-
-    if (app.screen === 'lobby') {
-      if (!root.querySelector('#stageCanvas')) {
-        if (app._lobbyCleanup) { app._lobbyCleanup(); app._lobbyCleanup = null; }
-        mountLobby(root, app);
-      } else {
-        updateLobbyChrome(root, app);
-      }
-    } else {
-      if (app._lobbyCleanup) { app._lobbyCleanup(); app._lobbyCleanup = null; }
-      root.className = 'screen panel';
-      root.innerHTML = '';
-      if (app.screen === 'tower') renderTower(root, app);
-      else if (app.screen === 'heroes') renderHeroes(root, app);
-      else if (app.screen === 'party') renderParty(root, app);
-      else if (app.screen === 'summon') renderSummon(root, app);
-      else if (app.screen === 'log') renderLog(root, app);
-    }
-    if (!app.G.progress.tutorial.done && app.G.progress.tutorial.step === 'summon' && app.screen === 'lobby') {
-      startTutorial(app);
-    }
+    const keep = app.screen;
+    root.innerHTML = '';
+    if (keep === 'heroes') renderHeroes(app, root);
+    else if (keep === 'party') renderParty(app, root);
+    else if (keep === 'summon') renderSummon(app, root);
+    else if (keep === 'visions') renderVisions(app, root);
+    else if (keep === 'journal') renderJournal(app, root);
+    else if (keep === 'politics') renderPolitics(app, root);
+    else if (keep === 'bag') renderBag(app, root);
+    else if (keep !== 'map') renderHub(app, root);
   }
 
-  function go(tab) {
-    if (tab !== 'lobby') {
-      const need = tab === 'tower' ? 'tower.open' : tab === 'heroes' || tab === 'party' ? 'tab.heroes' : tab === 'summon' ? 'tab.summon' : 'tab.log';
-      if (need === 'tower.open') {
-        if (app.G.progress.unlocks.indexOf('climb_basic') < 0) { toast('튜토리얼을 마치면 열립니다'); return; }
-      } else if (!tabOpen(app.G, { id: tab, need: need })) {
-        toast('아직 잠겨 있습니다');
-        return;
-      }
-      app.editing = false;
-    }
-    app.screen = tab;
-    if (!app.G.progress.tabSeen) app.G.progress.tabSeen = [];
-    if (app.G.progress.tabSeen.indexOf(tab) < 0) app.G.progress.tabSeen.push(tab);
-    refresh();
+  function action(cmd) {
+    if (!cmd) return;
+    if (cmd === 'bag') { go('bag'); return; }
+    if (cmd === 'settings') { openSettings(app); return; }
+    if (cmd.indexOf('facility:') === 0) { openFacility(app, cmd.split(':')[1]); return; }
+    if (cmd.indexOf('hero:') === 0) { openHero(app, cmd.split(':')[1]); return; }
+    if (cmd.indexOf('floor:') === 0) { act({ type: 'START_MAP', floor: Number(cmd.split(':')[1]) }); return; }
+    if (cmd.indexOf('tab:') === 0) { go(cmd.split(':')[1]); return; }
   }
 
-  function toggleEdit(v) {
-    app.editing = !!v;
-    if (app.editing) app.screen = 'lobby';
-    refresh();
-  }
-
-  function open(html) {
-    const ov = document.getElementById('overlay');
-    ov.innerHTML = '<div class="sheet"><div class="grab"></div>' + html + '</div>';
-    ov.classList.add('on');
-    const sheet = ov.firstChild;
-    ov.onclick = function (e) { if (e.target === ov) close(); };
-    return sheet;
-  }
-
-  function close() {
-    const ov = document.getElementById('overlay');
-    ov.classList.remove('on');
-    ov.innerHTML = '';
-    ov.onclick = null;
-  }
-
-  function startBattle(floor) {
-    app.act({ type: 'BATTLE_START', floor: floor });
-    if (app.G.battle) {
-      close();
-      openBattle(app);
-    }
-  }
-
-  function tutorialSummon() {
-    if (app.G.progress.tutorial.step !== 'summon') return;
-    app.act({ type: 'TUTORIAL_SUMMON' });
-    showTutorialReveal(app);
-  }
-
-  function cycleParty() {
-    const max = isOpen(app.G, 'party.slot3') ? 3 : isOpen(app.G, 'party.slot2') ? 2 : 1;
-    if (max <= 1) { toast('아직 1파티뿐입니다'); return; }
-    app.G.progress.partyActive = ((app.G.progress.partyActive || 0) + 1) % max;
-    refresh();
-  }
-
-  function openDayDungeon() {
-    const G = app.G;
-    const el = require_today(G);
-    let html = '<h2>요일 던전</h2>';
-    html += '<div class="small muted">오늘은 ' + esc(el.name) + ' 속성의 날입니다. 속성석은 승급 재료이고 거래할 수 없습니다.</div>';
-    html += '<div class="card tight" style="margin-top:8px"><div class="small">입장권 ' + el.tickets + '장 · 짧은 전투 1회</div></div>';
-    html += '<button class="btn primary wide" id="ddGo"' + (el.tickets <= 0 ? ' disabled' : '') + '>입장</button>';
-    html += '<button class="btn ghost wide close" id="ddClose">닫기</button>';
-    const sheet = app.open(html);
-    sheet.querySelector('#ddClose').onclick = close;
-    const goBtn = sheet.querySelector('#ddGo');
-    if (goBtn) goBtn.onclick = function () {
-      close();
-      G.delegation.today.tickets = (G.delegation.today.tickets || 0) + 1;
-      app.act({ type: 'BATTLE_START', floor: Math.max(1, Math.min(G.progress.bestFloor, 20)) });
-      if (G.battle) { G.battle.daydungeon = el.element; openBattle(app); }
-    };
-  }
-
-  function newGame() {
-    if (opts.onNewGame) opts.onNewGame();
-  }
-
-  setupDev(app);
-  refresh();
+  render();
   return app;
 }
 
-function require_today(G) {
-  const names = { fire: '화', water: '수', wind: '풍', earth: '지', light: '광', dark: '암', all: '전' };
-  const els = ['all', 'fire', 'water', 'wind', 'earth', 'light', 'dark'];
-  const d = Math.floor(G.world.simT / 86400000);
-  const dow = (d + 4) % 7;
-  return { element: els[dow], name: names[els[dow]], tickets: Math.max(0, 3 - (G.delegation.today.tickets || 0)) };
+export function showAwaken(app, p) {
+  showCine('빛바랜 흑철 검집', '검집 안쪽에서 작은 십자가 빛났다.\n' + p.name + '의 눈동자에 같은 모양이 떠올랐다.\n\n숨겨진 재능이 개화했다 — 「' + p.title + '」\n성장 기울기가 규격 외(EX)가 되었다.', '✝', function () {
+    app.G.lastSeenAt = app.G.lastSeenAt;
+    app.refresh();
+    openHero(app, p.heroId);
+  });
+}
+
+export function showAppraise(app, p) {
+  openSheet({
+    title: '적성 감정 — ' + p.name,
+    sub: '재능은 감정 전까지 ?. 숫자가 먼저 말하고, 감정이 이름을 붙인다.',
+    body: '<div class="card gold"><div class="row between"><span>재능</span><b style="font-size:20px;color:#FFD76E">' + p.grade + '</b></div>' +
+      '<div class="small muted" style="margin-top:4px">' + (TALENT[p.grade] ? TALENT[p.grade].name + ' — 레벨당 성장 ×' + TALENT[p.grade].coef : '') + '</div>' +
+      '<div class="small" style="margin-top:6px">' + esc(p.text) + '</div>' +
+      (p.latent ? '<div class="small gold" style="margin-top:4px">잠재 적성: ' + p.latent + ' — 훈련으로 열린다.</div>' : '') +
+      '</div>',
+    foot: '<button class="btn primary wide" data-x="1">닫기</button>',
+    onMount: function (ov) { ov.querySelector('[data-x]').onclick = function () { closeSheet(); app.refresh(); }; }
+  });
+}
+
+export function showCine(title, text, glyph, onDone) {
+  const d = document.createElement('div');
+  d.className = 'cine';
+  d.innerHTML = '<div class="box"><div class="glow">' + (glyph || '✦') + '</div><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>' +
+    '<div style="margin-top:14px"><button class="btn primary" data-x="1">계속</button></div></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-x]').onclick = function () { d.remove(); if (onDone) onDone(); };
+}
+
+function settleAndShow(app, result) {
+  if (!app.G.map || app.G.map.settled) return;
+  app.act({ type: 'SETTLE_MAP', result: result });
+}
+
+function showMapResult(app, p) {
+  const map = app.G.map;
+  const win = p.win;
+  const title = win ? '층을 열었다' : '후퇴';
+  const body = '<div class="card ' + (win ? 'gold' : '') + '">' +
+    '<h2 style="margin-bottom:4px">' + (map ? map.floor + '층 「' + esc(map.name) + '」' : '') + '</h2>' +
+    '<div class="small">' + (win ? '부대가 돌아왔다. ' : '부대가 물러났다. ') + '</div>' +
+    '<div class="kv"><span>금</span><b>+' + fmt(p.gold) + '</b></div>' +
+    (p.frag ? '<div class="kv"><span>뫼비우스 파편</span><b>+' + p.frag + '</b></div>' : '') +
+    (p.extra ? '<div class="small gold" style="margin-top:5px">' + esc(p.extra) + '</div>' : '') +
+    '</div>' +
+    (map ? '<div class="help" style="margin-top:6px">' + (map.deathLog && map.deathLog.length ? '떠난 자: ' + map.deathLog.map(function (d) { return d.name; }).join(', ') : '') + '</div>' : '');
+  openSheet({
+    title: title, sub: win ? '다음 층이 열렸다' : '사망 없이 돌아왔다',
+    body: body,
+    foot: '<button class="btn ghost" data-x="a">일지</button><button class="btn primary grow" data-x="b">성역으로</button>',
+    onMount: function (ov) {
+      ov.querySelector('[data-x="a"]').onclick = function () { closeSheet(); app.go('journal'); };
+      ov.querySelector('[data-x="b"]').onclick = function () { closeSheet(); app.go('hub'); };
+    }
+  });
+}
+
+export function showOffline(app, rep) {
+  if (!rep || (!rep.hours && !rep.events)) return;
+  const lines = (rep.lines || []).slice(0, 8).map(function (l) { return '<div class="journal-entry">' + esc(l.text) + '</div>'; }).join('');
+  openSheet({
+    title: '부재중 정산', sub: rep.hours + '시간 · 사건 ' + rep.events + '건',
+    body: (lines || '<div class="empty-note">조용했다. 성역은 아무 일 없이 하루를 보냈다.</div>'),
+    foot: '<button class="btn primary wide" data-x="1">확인</button>',
+    onMount: function (ov) { ov.querySelector('[data-x]').onclick = function () { closeSheet(); }; }
+  });
+}
+
+export function openSettings(app) {
+  const G = app.G;
+  const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
+  openSheet({
+    title: '설정', sub: 'beta.9.0 · ' + G.dataVersion,
+    body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
+      '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
+      '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +
+      '<div class="kv"><span>영웅</span><b>' + G.order.length + '명 · 사망 ' + G.stats.deaths + '</b></div>' +
+      '<h3>안내</h3><div class="help">가로 16:9 기준. 세로로 열어도 조작할 수 있지만 가로를 권장한다.<br>재생석은 가방에서 영웅에게 직접 보여준다. 소환 재화는 희소하다 — 한 번이 사건이다.</div>' +
+      (dev ? '<h3>개발 도구</h3><div class="row" style="flex-wrap:wrap">' +
+        '<button class="btn sm" data-dev="h10">+10시간</button><button class="btn sm" data-dev="gold">금 +5000</button>' +
+        '<button class="btn sm" data-dev="frag">파편 +900</button><button class="btn sm" data-dev="lvl">부대 Lv+3</button>' +
+        '<button class="btn sm" data-dev="stone">재생석 +3</button><button class="btn sm" data-dev="promote">승급석 +3</button>' +
+        '<button class="btn sm" data-dev="item">검집 +1</button><button class="btn sm" data-dev="clear">1~5층 해금</button>' +
+        '<button class="btn sm danger" data-dev="reset">세이브 초기화</button></div>' : ''),
+    foot: '<button class="btn ghost" data-x="reset">처음부터</button><button class="btn primary grow" data-x="1">닫기</button>',
+    onMount: function (ov) {
+      ov.querySelector('[data-x="1"]').onclick = function () { closeSheet(); };
+      ov.querySelector('[data-x="reset"]').onclick = function () {
+        if (confirm('정말 처음부터 시작할까? 저장이 지워진다.')) { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
+      };
+      ov.querySelectorAll('[data-dev]').forEach(function (b) {
+        b.onclick = function () { devDo(app, b.getAttribute('data-dev')); };
+      });
+    }
+  });
+}
+
+function devDo(app, cmd) {
+  const G = app.G;
+  if (cmd === 'h10') { app.act({ type: 'ADVANCE', to: G.lastSeenAt + 10 * 3600000 }); }
+  if (cmd === 'gold') G.wallet.gold += 5000;
+  if (cmd === 'frag') G.wallet.frag += 900;
+  if (cmd === 'lvl') { for (const id of G.order) { const h = G.heroes[id]; h.level = Math.min(60, h.level + 3); } }
+  if (cmd === 'stone') { for (let i = 0; i < 3; i++) { G.stones.push(G.stones.length ? Object.assign({}, G.stones[0], { id: 'dev' + Date.now() + i }) : { id: 'dev' + i, kind: 'guide', floor: 1, title: '개발용 기록', tags: [], insightBase: 1, fearBase: 2, deaths: [], audience: [], watched: [], createdAt: G.lastSeenAt }); } }
+  if (cmd === 'promote') G.items.it_promote = (G.items.it_promote || 0) + 3;
+  if (cmd === 'item') G.items.it_hilts = (G.items.it_hilts || 0) + 1;
+  if (cmd === 'clear') { for (let f = 1; f <= 5; f++) if (G.progress.cleared.indexOf(f) < 0) G.progress.cleared.push(f); G.progress.bestFloor = Math.max(G.progress.bestFloor, 5); G.sanctum.lv = 5; }
+  if (cmd === 'reset') { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
+  closeSheet();
+  app.refresh();
+  toast('개발 도구 적용: ' + cmd);
 }

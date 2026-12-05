@@ -1,175 +1,220 @@
 // 상태의 모양·생성·정규화. state는 data만 import한다.
-import { SAVE_SCHEMA, DATA_VERSION, STAR_CAP } from '../data/balance.js';
+import { SAVE_SCHEMA, DATA_VERSION, TALENT, TEREHEN, STAR_CAP } from '../data/balance.js';
 import { HERO_BY_ID } from '../data/heroes.js';
 import { JOBS } from '../data/jobs.js';
-import { FACILITIES, START_LAYOUT } from '../data/facilities.js';
+import { SKILLS, JOB_SKILLS } from '../data/skills.js';
+import { ITEMS } from '../data/items.js';
 
-export function createState(seed, now) {
+export function createGame(seed, now) {
   const G = {
     schema: SAVE_SCHEMA,
-    saveId: 's_' + (seed % 100000).toString(36),
-    seed: seed,
+    seed: seed >>> 0,
     createdAt: now,
     lastSeenAt: now,
     dataVersion: DATA_VERSION,
-    master: { name: '지휘자', roomName: null, interference: 100, interferenceMax: 100, regime: 'balanced' },
-    progress: {
-      floor: 1, bestFloor: 0, loopFrom: null,
-      cleared: [], bonus: [], hints: [],
-      unlocks: ['summon_circle', 'fairy'], unlockSeen: [],
-      phase: 1, ending: null,
-      tutorial: { step: 'summon', done: false },
-      parties: [[], [], []], partyActive: 0,
-      partyRow: [{}, {}, {}],
-      flags: { lobby_built_once: false, room_named: false, bonus13: false }
+    master: { name: '지휘자', starterChosen: false, interference: 100, interferenceMax: 100 },
+    sanctum: {
+      name: '잿빛 성역', lv: 3, fear: 0, regime: 'balanced', screening: 'selective',
+      submaster: null, law: null, rulings: [], factions: [], purgeCount: 0,
+      mourningUntil: 0, rumor: '성역이 조용하다. 아직 아무 일도 일어나지 않았다.',
+      layout: {}, clears: 0
     },
-    wallet: {
-      gold: 900, fragment: 300, shard: 0,
-      stone: { fire: 0, water: 0, wind: 0, earth: 0, light: 0, dark: 0 },
-      mat: { wood: 40, stone: 30, ore: 10, leather: 4, cloth: 6, herb: 4 },
-      food: { grain: 5, meat: 2, herb: 3 }
-    },
+    wallet: { gold: 720, frag: 240 },
+    tickets: { ten: 1 },
+    items: { it_hilts: 1, it_oathstone: 0, it_promote: 0, it_potion: 1, it_meal: 1, it_purify: 0 },
+    stones: [],
     heroes: {},
     order: [],
     dead: {},
-    fusionLog: [],
-    lobby: { F1: { tiles: {}, decor: [] }, F2: { tiles: {}, decor: [] }, F3: null, F4: null, workers: {}, nextBuildId: 1 },
-    facilities: {},
-    world: { simT: now, lastTickAt: now, tier: 'A', queue: [], sorties: [], haltUntil: null, settleCount: 0, bubbles: [], socTick: 0 },
-    delegation: { activePreset: null, presets: {}, today: { day: Math.floor(now / 86400000), battles: 0, potions: 0, deaths: 0, halt: false, tickets: 0 } },
+    memorial: [],
+    parties: [{ id: 'p1', name: '제1부대', slots: [], leader: null }],
+    activeParty: 0,
+    progress: { floor: 1, bestFloor: 0, cleared: [], tutorial: { step: 0, done: false }, claimed: {} },
+    map: null,
+    visions: [],
     journal: [],
-    battle: null,
-    events: { pending: [], fusionGrief: 0, grievance: {}, promise: [] },
-    log: [],
-    stats: { playMs: 0, battles: 0, deaths: 0, fusions: 0, bestFloor: 0, expeditions: 0, summons: 0, spars: 0, conflicts: 0, duels: 0, awakenings: 0 },
-    settings: { speed: 1, sfx: true, bgm: true, reduceFx: false }
+    stats: { battles: 0, wins: 0, deaths: 0, summons: 0, purges: 0, duels: 0, spars: 0, awakenings: 0, promoted: 0, visionsScreen: 0 },
+    settings: { speed: 1, sfx: true, fx: true, hand: 'right' },
+    lastMineAt: 0,
+    lastSocialAt: now,
+    flags: {}
   };
-  seedStarterHeroes(G, now);
-  seedHome(G);
+  // 시작 영웅: ★5(엘렌) · 테레헨 · ★1 둘
+  addHero(G, 'h_001', now);
+  addHero(G, TEREHEN.id, now);
+  addHero(G, 'h_045', now);
+  addHero(G, 'h_051', now);
+  setParty(G, 0, [
+    { hero: 'h_001', row: 'front' }, { hero: 'h_045', row: 'front' }, { hero: TEREHEN.id, row: 'front' },
+    { hero: 'h_051', row: 'back' }
+  ]);
+  G.parties[0].leader = 'h_001';
+  G.stones.push(makeStone(G, { kind: 'guide', floor: 1, title: '잿빛 입구 — 첫 기록', tags: ['전열', '기본'], insightBase: 1, auto: false }));
+  log(G, now, '성역', '영웅 넷이 문 앞에 섰다. 테레헨은 검집 하나를 들고 조용히 서 있다.');
   return G;
 }
 
-// 튜토리얼 시작 영웅 2명: ★2 전사 + ★3 궁수
-function seedStarterHeroes(G, now) {
-  addHeroFromRoster(G, 'h_045', now);
-  addHeroFromRoster(G, 'h_015', now);
-  G.progress.parties[0] = ['h_045', 'h_015'];
-  G.progress.partyRow[0] = { h_045: 'front', h_015: 'back' };
-}
-
-// 성역은 처음부터 서 있다. 건설·자유 배치는 5층 보스 뒤에 열리지만, 집은 이미 있다.
-export function seedHome(G) {
-  const F1 = G.lobby.F1;
-  const keys = Object.keys(START_LAYOUT.F1);
-  for (let i = 0; i < keys.length; i++) {
-    const id = keys[i];
-    if (!FACILITIES[id]) continue;
-    const p = START_LAYOUT.F1[id];
-    F1.tiles[id] = { x: p.x, y: p.y, rot: p.rot || 0 };
-  }
-  for (let i = 0; i < START_LAYOUT.decor.length; i++) {
-    const d = START_LAYOUT.decor[i];
-    F1.decor.push({ id: d.id, x: d.x, y: d.y, rot: d.rot || 0 });
-  }
-  G.facilities = {
-    lodging: { lv: 1 }, training: { lv: 1 }, mess: { lv: 1 }, forge: { lv: 1 },
-    tactics: { lv: 1 }, memorial: { lv: 1 }, altar: { lv: 1 }, fountain: { lv: 1 }
+export function makeStone(G, opt) {
+  const id = 'vs_' + (G.stones.length + 1) + '_' + Math.floor((G.seed + G.stones.length * 7919) % 9973);
+  return {
+    id: id, kind: opt.kind || 'guide', floor: opt.floor || 1, title: opt.title || (opt.floor + '층의 기록'),
+    tags: opt.tags || [], deaths: opt.deaths || [], insightBase: opt.insightBase || 1,
+    fearBase: opt.fearBase || 0, truthful: opt.truthful !== false, dur: opt.dur || 60,
+    audience: [], createdAt: opt.at || G.lastSeenAt, auto: !!opt.auto, watched: [], note: opt.note || ''
   };
 }
 
-export function addHeroFromRoster(G, rosterId, now) {
+export function addHero(G, rosterId, now) {
   const def = HERO_BY_ID[rosterId];
-  if (!def) return null;
-  G.heroes[rosterId] = {
-    id: rosterId, name: def.name, star: def.star, job: def.job, element: def.element,
-    horn: def.horn, hornCut: def.hornCut || null, origin: def.origin, persona: def.persona.slice(),
-    skillIds: def.skillIds.slice(), art: def.art, title: def.title || null,
-    level: 1, exp: 0, starNow: def.star, potential: 0,
-    fatigue: 0, morale: 60, trust: 40, rel: {},
-    combatExp: 0, traits: {}, sparWins: 0,
-    gear: {}, gearPlus: {}, inscription: null, inscLv: 0,
-    status: 'alive', layer: 1, room: null, condition: { injuryUntil: 0, taintedUntil: 0 },
-    memorial: null, debutAt: now
+  if (!def || G.heroes[rosterId]) return G.heroes[rosterId] || null;
+  const jobId = def.job;
+  const skills = [];
+  for (let i = 0; i < (def.skills || []).length; i++) if (SKILLS[def.skills[i]] && skills.indexOf(def.skills[i]) < 0) skills.push(def.skills[i]);
+  const base = JOB_SKILLS[jobId] || [];
+  for (let i = 0; i < base.length; i++) if (skills.indexOf(base[i]) < 0) skills.push(base[i]);
+  const h = {
+    id: def.id, name: def.name, star: def.star, starNow: def.star,
+    level: 1, exp: 0, potential: 0,
+    talent: def.talent || 'B', talentKnown: false,
+    apt: Object.assign({ sword: 0, bow: 0, magic: 0, heal: 0, command: 0, craft: 0 }, def.apt || {}),
+    latentApt: def.latentApt || null, latentKnown: false,
+    job: { id: jobId, since: now, battles: 0, changed: false },
+    jobHistory: [{ id: jobId, from: now, to: null, why: 'birth' }],
+    skills: skills.slice(0, 3),
+    element: def.element, horn: def.horn, hornCut: def.hornCut || null, origin: def.origin,
+    persona: (def.persona || []).slice(), art: def.art, title: def.title || null, look: def.look || null,
+    fatigue: 0, morale: 60, trust: 45, fear: 0, resolve: 20, contamination: 0,
+    status: 'alive', condition: { injuryUntil: 0 },
+    traits: {}, combatExp: 0, mind: [], rel: {}, battles: 0, sparWins: 0, gear: {},
+    secretAwakened: false, debutAt: now, lastEvent: null
   };
-  G.order.push(rosterId);
-  return G.heroes[rosterId];
+  G.heroes[h.id] = h;
+  G.order.push(h.id);
+  return h;
+}
+
+export function setParty(G, pi, slots) {
+  const p = G.parties[pi] || G.parties[0];
+  const seen = {};
+  p.slots = [];
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i];
+    if (!G.heroes[s.hero] || seen[s.hero]) continue;
+    if (p.slots.length >= 6) break;
+    seen[s.hero] = 1;
+    p.slots.push({ hero: s.hero, row: s.row === 'back' ? 'back' : 'front' });
+  }
+  return p;
+}
+
+export function activeSquad(G) {
+  const p = G.parties[G.activeParty] || G.parties[0];
+  return p ? p.slots : [];
+}
+
+export function aliveHeroes(G) {
+  const out = [];
+  for (let i = 0; i < G.order.length; i++) {
+    const h = G.heroes[G.order[i]];
+    if (h && h.status !== 'dead') out.push(h);
+  }
+  return out;
+}
+
+export function heroCombatReady(h) {
+  return h && h.status !== 'dead' && h.status !== 'injured';
+}
+
+export function removeHero(G, id, cause, at, where) {
+  const h = G.heroes[id];
+  if (!h) return null;
+  const rec = {
+    id: h.id, name: h.name, star: h.starNow, job: h.job.id, level: h.level,
+    cause: cause || 'unknown', at: at || G.lastSeenAt, where: where || '전장',
+    title: h.title, look: h.look, art: h.art
+  };
+  G.dead[id] = rec;
+  G.memorial.push(rec);
+  if (G.sanctum.submaster && G.sanctum.submaster.id === id) G.sanctum.submaster = null;
+  delete G.heroes[id];
+  const oi = G.order.indexOf(id);
+  if (oi >= 0) G.order.splice(oi, 1);
+  for (let i = 0; i < G.parties.length; i++) {
+    const p = G.parties[i];
+    p.slots = p.slots.filter(function (s) { return s.hero !== id; });
+    if (p.leader === id) p.leader = p.slots.length ? p.slots[0].hero : null;
+  }
+  G.progress.cleared = G.progress.cleared || [];
+  G.stats.deaths++;
+  log(G, at || G.lastSeenAt, where || '전장', h.name + '이(가) 사라졌다. ' + (cause === 'duel' ? '대기실의 결투였다.' : cause === 'purge' ? '합성제단에 바쳐졌다.' : '전장에서 돌아오지 못했다.'));
+  return rec;
+}
+
+export function log(G, at, where, text) {
+  G.journal.unshift({ at: at, where: where, text: text });
+  if (G.journal.length > 120) G.journal.length = 120;
 }
 
 export function normalize(G) {
-  G.schema = G.schema || SAVE_SCHEMA;
-  G.master = G.master || {};
-  if (!G.master.regime) G.master.regime = 'balanced';
-  G.progress = G.progress || {};
+  if (!G || !G.heroes) return G;
+  G.schema = SAVE_SCHEMA;
+  G.sanctum = G.sanctum || {};
+  if (!G.sanctum.layout) G.sanctum.layout = {};
+  if (typeof G.sanctum.fear !== 'number') G.sanctum.fear = 0;
+  if (!G.sanctum.factions) G.sanctum.factions = [];
+  if (!G.sanctum.rulings) G.sanctum.rulings = [];
+  G.master = G.master || { name: '지휘자', interference: 100, interferenceMax: 100 };
+  G.progress = G.progress || { floor: 1, bestFloor: 0, cleared: [], tutorial: { step: 0, done: false } };
   G.progress.cleared = G.progress.cleared || [];
-  G.progress.bonus = G.progress.bonus || [];
-  G.progress.hints = G.progress.hints || [];
-  G.progress.unlocks = G.progress.unlocks || ['summon_circle', 'fairy'];
-  G.progress.unlockSeen = G.progress.unlockSeen || [];
-  G.progress.parties = G.progress.parties || [[], [], []];
-  while (G.progress.parties.length < 3) G.progress.parties.push([]);
-  for (let i = 0; i < G.progress.parties.length; i++) {
-    G.progress.parties[i] = G.progress.parties[i].filter(function (id) { return !!G.heroes[id]; });
-  }
-  G.progress.partyRow = G.progress.partyRow || [{}, {}, {}];
-  while (G.progress.partyRow.length < 3) G.progress.partyRow.push({});
-  G.progress.partyActive = G.progress.partyActive || 0;
-  G.progress.flags = G.progress.flags || {};
-  if (!G.progress.tutorial) G.progress.tutorial = { step: 'done', done: true };
-  G.world = G.world || { simT: G.lastSeenAt, lastTickAt: G.lastSeenAt, tier: 'A', queue: [], sorties: [], haltUntil: null, settleCount: 0 };
-  G.world.sorties = [];
-  G.world.queue = [];
-  G.world.bubbles = G.world.bubbles || [];
-  if (typeof G.world.socTick !== 'number') G.world.socTick = Math.floor((G.world.simT || 0) / 3600000);
-  G.delegation = G.delegation || { activePreset: null, presets: {}, today: { day: Math.floor(G.world.simT / 86400000), battles: 0, potions: 0, deaths: 0, halt: false } };
-  G.delegation.today = G.delegation.today || { day: Math.floor(G.world.simT / 86400000), battles: 0, potions: 0, deaths: 0, halt: false };
-  G.events = G.events || { pending: [], fusionGrief: 0, grievance: {}, promise: [] };
+  G.items = G.items || {};
+  G.tickets = G.tickets || { ten: 0 };
+  G.stones = G.stones || [];
+  G.visions = G.visions || [];
   G.journal = G.journal || [];
-  G.order = G.order || Object.keys(G.heroes);
-  G.order = G.order.filter(function (id) { return !!G.heroes[id]; });
-  G.dead = G.dead || {};
-  G.fusionLog = G.fusionLog || [];
-  G.lobby = G.lobby || { F1: { tiles: {}, decor: [] }, F2: { tiles: {}, decor: [] }, F3: null, F4: null, workers: {}, nextBuildId: 1 };
-  G.lobby.F1 = G.lobby.F1 || { tiles: {}, decor: [] };
-  if (!G.lobby.F1.tiles) G.lobby.F1.tiles = {};
-  if (!G.lobby.F1.decor) G.lobby.F1.decor = [];
-  if (!G.facilities) G.facilities = {};
-  if (!G.lobby.F1.tiles || Object.keys(G.lobby.F1.tiles).length === 0) seedHome(G);
-  G.battle = null;
-  if (!G.stats) G.stats = {};
-  if (typeof G.stats.spars !== 'number') G.stats.spars = 0;
-  if (typeof G.stats.conflicts !== 'number') G.stats.conflicts = 0;
-  if (typeof G.stats.duels !== 'number') G.stats.duels = 0;
-  if (typeof G.stats.awakenings !== 'number') G.stats.awakenings = 0;
-  for (const id of Object.keys(G.heroes)) {
-    const h = G.heroes[id];
-    const def = HERO_BY_ID[id];
-    if (def) {
-      h.name = def.name; h.star = def.star; h.job = def.job; h.element = def.element;
-      h.horn = def.horn; h.hornCut = def.hornCut || null; h.origin = def.origin;
-      h.persona = def.persona.slice(); h.skillIds = def.skillIds.slice(); h.art = def.art; h.title = def.title || null;
-    }
-    if (!h.starNow) h.starNow = h.star ? h.star : 1;
-    if (h.trust == null) h.trust = 40;
-    if (h.morale == null) h.morale = 60;
-    if (h.fatigue == null) h.fatigue = 0;
-    if (!h.rel) h.rel = {};
-    if (!h.condition) h.condition = { injuryUntil: 0, taintedUntil: 0 };
-    if (typeof h.combatExp !== 'number') h.combatExp = 0;
-    if (!h.traits) h.traits = {};
-    if (typeof h.sparWins !== 'number') h.sparWins = 0;
-    if (h.starNow > 7) h.starNow = 7;
-    const cap = STAR_CAP[h.starNow];
-    if (h.level > cap) h.level = cap;
-    // 파티 행 정보가 없으면 직업으로 보정한다.
-    for (let pi = 0; pi < G.progress.parties.length; pi++) {
-      const party = G.progress.parties[pi] || [];
-      if (party.indexOf(h.id) < 0) continue;
-      if (!G.progress.partyRow[pi]) G.progress.partyRow[pi] = {};
-      if (!G.progress.partyRow[pi][h.id]) {
-        const job = JOBS[h.job];
-        G.progress.partyRow[pi][h.id] = (job && (job.role === 'tank' || job.role === 'melee') ? 'front' : 'back');
-      }
-    }
+  G.parties = G.parties || [{ id: 'p1', name: '제1부대', slots: [], leader: null }];
+  for (let i = 0; i < G.parties.length; i++) {
+    const p = G.parties[i];
+    p.slots = (p.slots || []).filter(function (s) { return !!G.heroes[s.hero]; });
   }
+  G.order = (G.order || Object.keys(G.heroes)).filter(function (id) { return !!G.heroes[id]; });
+  for (let i = 0; i < G.order.length; i++) {
+    const h = G.heroes[G.order[i]];
+    if (!h.job || typeof h.job === 'string') h.job = { id: h.job || 'swordsman', since: G.lastSeenAt, battles: 0, changed: false };
+    if (!h.apt) h.apt = { sword: 0, bow: 0, magic: 0, heal: 0, command: 0, craft: 0 };
+    if (!h.mind) h.mind = [];
+    if (typeof h.fear !== 'number') h.fear = 0;
+    if (typeof h.resolve !== 'number') h.resolve = 20;
+    if (typeof h.contamination !== 'number') h.contamination = 0;
+    if (!h.condition) h.condition = { injuryUntil: 0 };
+    if (!h.traits) h.traits = {};
+    if (!h.rel) h.rel = {};
+    if (!h.gear) h.gear = {};
+    if (!h.skills || !h.skills.length) h.skills = (JOB_SKILLS[h.job.id] || []).slice();
+    if (h.starNow > 7) h.starNow = 7;
+    const cap = STAR_CAP[Math.max(1, h.starNow)];
+    if (h.level > cap) h.level = cap;
+    if (h.status === 'injured' && h.condition.injuryUntil && h.condition.injuryUntil < G.lastSeenAt) h.status = 'alive';
+  }
+  if (G.map && !G.map.done) G.map = G.map;
   return G;
+}
+
+export function starterSwap(G, id) {
+  if (G.master.starterChosen) return false;
+  if (id !== 'h_001' && id !== 'h_002') return false;
+  if (id === 'h_001') { G.master.starterChosen = true; return true; }
+  // 엘렌 → 라나 교체
+  const was = G.heroes.h_001;
+  if (!was) return false;
+  delete G.heroes.h_001;
+  G.order = G.order.filter(function (x) { return x !== 'h_001'; });
+  addHero(G, 'h_002', G.lastSeenAt);
+  for (let i = 0; i < G.parties.length; i++) {
+    const p = G.parties[i];
+    for (let j = 0; j < p.slots.length; j++) if (p.slots[j].hero === 'h_001') p.slots[j].hero = 'h_002';
+    if (p.leader === 'h_001') p.leader = 'h_002';
+  }
+  G.master.starterChosen = true;
+  log(G, G.lastSeenAt, '소환진', '라나가 문을 넘었다. 값을 매기는 자의 첫 발소리.');
+  return true;
 }

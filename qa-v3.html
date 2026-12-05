@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>메르테이아 QA 852×393 가로</title>
+<style>
+  html,body{margin:0;height:100%;background:#15181f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:system-ui}
+  .phone{width:852px;height:393px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);border:1px solid #333;position:relative}
+  iframe{width:852px;height:393px;border:0;display:block;background:#05070c}
+  .cap{position:fixed;left:10px;top:8px;color:#8a93a3;font-size:11px;font-family:system-ui}
+</style>
+</head>
+<body>
+<div class="cap">QA 852×393 (iPhone 14 Pro 가로)</div>
+<div class="phone"><iframe id="f" title="qa"></iframe></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  document.getElementById('f').src = './index.html' + (q.get('fresh') ? '?reset=1' : '') + (q.get('dev') ? '&dev=1' : '');
+</script>
+</body>
+</html>
