@@ -38,8 +38,9 @@ export function renderTopbar(G, app) {
     '<button class="brand" id="hudHome" aria-label="성역으로">' +
       '<span class="crest">◆</span>' +
       '<span><span class="bname">' + esc(room) + '</span>' +
-      '<span class="bsub"><b>' + G.progress.floor + '층</b> · 최고 ' + (G.progress.bestFloor || 0) + '층 · <span id="hudRegime">' + esc(regime.short) + '</span></span></span>' +
+      '<span class="bsub"><b>' + G.progress.floor + '층</b> · 최고 ' + (G.progress.bestFloor || 0) + '층</span></span>' +
     '</button>' +
+    '<button class="regime-chip" id="hudRegime" aria-label="성역 규율">' + esc(regime.short) + '</button>' +
     '<div class="res">' +
       '<span><i style="color:#D9BC82">◈</i><b class="num">' + fmt(G.wallet.gold) + '</b></span>' +
       '<span><i style="color:#7FD6C4">✧</i><b class="num">' + fmt(G.wallet.fragment) + '</b></span>' +

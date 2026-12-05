@@ -243,6 +243,9 @@ export function updateLobbyChrome(root, app) {
       h += '<div class="build-top hint" style="border-color:rgba(217,188,130,.5)"><div class="t">✦ 소환진</div><div class="grow small muted">빛나는 마법진을 누르세요</div></div>';
     } else {
       h += '<div class="stage-tip">건물을 누르면 기능이 열립니다 · 규율 ' + (REGIMES[G.master.regime] || REGIMES.balanced).short + '</div>';
+      if (isOpen(G, 'lobby.roomname') && !G.master.roomName) {
+        h += '<button class="build-top hint" id="bdName" style="bottom:calc(var(--safe-bottom) + 92px); top:auto; border-color:rgba(217,188,130,.55)"><div class="t">이 성역의 이름을 지어주세요</div></button>';
+      }
     }
   }
   host.innerHTML = h;
@@ -254,6 +257,20 @@ function bindBuild(root, app) {
   const G = app.G;
   const done = host.querySelector('#bdDone');
   if (done) done.onclick = function () { app.toggleEdit(false); };
+  const nameBtn = host.querySelector('#bdName');
+  if (nameBtn) nameBtn.onclick = function () {
+    const sheet = app.open('<h2>성역의 이름</h2><div class="small muted">이 이름은 이후 모든 기록과 엔딩 카드에 남습니다.</div>' +
+      '<input id="rn" maxlength="12" placeholder="예: 잿빛 성역" style="width:100%;margin:10px 0;padding:12px;border-radius:10px;background:var(--ink3);border:1px solid var(--gold-line);color:var(--text);font-size:16px">' +
+      '<div class="row"><button class="btn ghost grow" id="rnCancel">나중에</button><button class="btn primary grow" id="rnOk">정하기</button></div>');
+    sheet.querySelector('#rnCancel').onclick = function () { app.close(); };
+    sheet.querySelector('#rnOk').onclick = function () {
+      const v = sheet.querySelector('#rn').value.trim();
+      app.act({ type: 'ROOM_NAME', name: v });
+      app.close();
+      app.refresh();
+      app.showUnlockQueue();
+    };
+  };
   const cancel = host.querySelector('#bdCancel');
   if (cancel) cancel.onclick = function () { ui.pick = null; ui.ghost = null; updateLobbyChrome(root, app); };
   const selOff = host.querySelector('#bdSelOff');

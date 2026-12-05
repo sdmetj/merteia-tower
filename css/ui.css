@@ -81,8 +81,8 @@ button { font-family: inherit; color: inherit; border: 0; background: none; curs
 }
 #topbar .res i { font-style: normal; font-size: 9.5px; }
 #topbar .regime-chip {
-  margin-left: auto; font-size: 9.5px; color: var(--gold); border: 1px solid var(--gold-line);
-  background: rgba(9,13,21,0.7); padding: 3px 8px; border-radius: 999px;
+  margin-left: 6px; margin-top: 4px; font-size: 9px; color: var(--gold); border: 1px solid var(--gold-line);
+  background: rgba(9,13,21,0.7); padding: 2px 7px; border-radius: 999px; white-space: nowrap;
 }
 
 /* ── 하단 도크 ──────────────────────────── */
