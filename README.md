@@ -89,7 +89,7 @@ main → ui → render → engine → data      (engine은 data·engine만 impor
 ```bash
 node tools/check-deps.mjs   # OK — 파일 34개 · 금지 토큰 0 · 순환 0 · data 함수 0
 node tools/sim-replay.mjs   # OK — advance 2회 일치 · 청크 10개 동일 · 맵 경로 100% 일치 · 교전 재현 · 1층 자율 조우 · 시계 되돌림 · 소환 재현/중복 0
-node tools/sim-bench.mjs    # OK — 10h 1.1ms / 72h 2.2ms / 30d 4.2ms
+node tools/sim-bench.mjs    # OK — 10h 1.4ms / 72h 2.4ms / 30d 9.8ms
 ```
 
 - 밸런스(권장 편성, 20~40시드): 1~5층 사망 0, 5층 보스 승리. 권장 레벨 미달(5층 Lv4)은 30/30 후퇴·부상 — **사망 없이 실패**하는 3단 규칙 확인.
