@@ -21,6 +21,7 @@ function boot() {
     if (q.get('reset') === '1') {
       localStorage.removeItem('pmu.save.v1');
       localStorage.removeItem('pmu.save.bak');
+      window.__bootReset = { left: localStorage.getItem('pmu.save.v1'), bak: localStorage.getItem('pmu.save.bak') };
       history.replaceState(null, '', location.pathname);
     }
   } catch (e) { /* noop */ }
