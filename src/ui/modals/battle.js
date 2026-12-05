@@ -127,8 +127,8 @@ export function openBattle(app) {
     const payload = summary ? summary.payload : {};
     let h = '<div class="result-hero"><div class="big ' + (result.win ? 'win' : 'lose') + '">' + (result.win ? '승리' : (result.retreat ? '후퇴' : '패배')) + '</div>' +
       '<div class="small muted">' + esc(result.reason) + ' · ' + (result.ticks / 10).toFixed(1) + '초</div></div>';
-    if (payload.first && payload.reward) {
-      h += '<div class="card tight"><div class="small">첫 클리어 — 골드 +' + (payload.reward.gold || 0) + ' · 파편 +' + (payload.reward.frag || 0) + (payload.reward.shard ? ' · 조각 +' + payload.reward.shard : '') + '</div></div>';
+    if (payload.reward && payload.reward.gold) {
+      h += '<div class="card tight"><div class="small">' + (payload.first ? '첫 클리어 — ' : '보상 — ') + '골드 +' + (payload.reward.gold || 0) + ' · 파편 +' + (payload.reward.frag || 0) + (payload.reward.shard ? ' · 조각 +' + payload.reward.shard : '') + '</div></div>';
     }
     if (payload.levelups && payload.levelups.length) {
       h += '<div class="card tight"><div class="small">레벨 업 — ' + payload.levelups.map(function (l) { return esc(l.name) + ' +' + l.levels; }).join(', ') + '</div></div>';

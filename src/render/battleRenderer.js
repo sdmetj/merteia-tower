@@ -126,6 +126,28 @@ function drawField(ctx, S, w, h) {
     ctx.fillRect(x, y, 1 + (i % 3), 1);
   }
 
+  // 앞쪽 잔해·풀
+  for (let i = 0; i < 16; i++) {
+    const x = (hash32(i, 7, S.floor, 13, 17) % 1000) / 1000 * w;
+    const y = h * (0.80 + (hash32(i, 19, 23, 29, 31) % 180) / 1000);
+    const sz = 3 + (hash32(i, 37, 41, 43, 47) % 9);
+    ctx.fillStyle = 'rgba(38,48,60,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(x - sz, y);
+    ctx.lineTo(x - sz * 0.4, y - sz * 0.7);
+    ctx.lineTo(x + sz * 0.5, y - sz * 0.5);
+    ctx.lineTo(x + sz, y);
+    ctx.closePath();
+    ctx.fill();
+    if (i % 3 === 0) {
+      ctx.strokeStyle = 'rgba(90,120,100,0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 2, y - sz * 1.6);
+      ctx.stroke();
+    }
+  }
   const vg = ctx.createRadialGradient(w / 2, h * 0.55, h * 0.2, w / 2, h * 0.55, h * 0.8);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(0,0,0,0.38)');
@@ -134,6 +156,7 @@ function drawField(ctx, S, w, h) {
 }
 
 function unitPos(u, w, h) {
+  if (u.isBoss) return { x: w * 0.5, y: h * 0.335, scale: 1.9 };
   const s = u.slot || 0;
   const col = [0.22, 0.5, 0.78][Math.min(2, s % 3)];
   const extra = Math.floor(s / 3) * 0.045;
@@ -191,7 +214,7 @@ export function renderBattle(ctx, S, now, w, h, dpr) {
     if (!u.alive) continue;
     const isAlly = u.side === 'ally';
     const sc = (u.isBoss ? 1.7 : u.row === 'back' ? 0.9 : 1);
-    const size = (isAlly ? 52 : u.isBoss ? 92 : 46) * (u.isBoss ? 1 : sc);
+    const size = (isAlly ? 58 : u.isBoss ? 112 : 50) * (u.isBoss ? 1 : sc);
     // 그림자
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();

@@ -578,8 +578,13 @@ function ensureCache(G, layout, dpr) {
 }
 
 function updateActors(G, now) {
-  const key = G.seed + ':' + G.order.length + ':' + (G.master.roomName || '');
-  const want = Math.min(9, G.order.length);
+  const aliveIds = [];
+  for (let i = 0; i < G.order.length && aliveIds.length < 9; i++) {
+    const h = G.heroes[G.order[i]];
+    if (h && h.status !== 'dead') aliveIds.push(h.id);
+  }
+  const key = G.seed + ':' + aliveIds.join(',') + ':' + (G.master.roomName || '');
+  const want = aliveIds.length;
   if (walk.key !== key || walk.actors.length !== want) {
     walk.key = key;
     walk.actors = [];
@@ -591,7 +596,7 @@ function updateActors(G, now) {
     ];
     for (let i = 0; i < want; i++) {
       walk.actors.push({
-        id: G.order[i],
+        id: aliveIds[i],
         route: routes[i % routes.length],
         phase: (hash32(i, 5, 7, 11, 13) % 1000) / 1000,
         speed: 0.9 + (hash32(i, 17, 19, 23, 29) % 60) / 100
