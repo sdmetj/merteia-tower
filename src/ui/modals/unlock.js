@@ -20,14 +20,16 @@ export function showUnlockQueue(app) {
     return G.progress.unlockSeen.indexOf(id) < 0;
   });
   if (queue.length === 0) return;
-  next(queue[0]);
+  let idx = 0;
 
-  function next(id) {
+  function next() {
+    if (idx >= queue.length) { app.refresh(); return; }
+    const id = queue[idx];
     const u = UNLOCK_BY_ID[id];
     if (!u) {
       app.act({ type: 'UNLOCK_SEEN', id: id });
-      const rest = queue.slice(1);
-      if (rest.length) next(rest[0]);
+      idx++;
+      next();
       return;
     }
     let html = '<div class="tiny" style="color:var(--point);letter-spacing:.1em">해금</div>';
@@ -40,17 +42,18 @@ export function showUnlockQueue(app) {
     const sheet = app.open(html);
     function done(go) {
       app.act({ type: 'UNLOCK_SEEN', id: id });
-      const rest = queue.slice(1);
+      idx++;
       app.close();
       if (go && tryIt) {
         if (tryIt.tab) app.go(tryIt.tab);
         if (tryIt.call === 'delegation') app.openDelegation();
       }
-      if (rest.length) setTimeout(function () { next(rest[0]); }, 180);
+      if (idx < queue.length) setTimeout(next, 160);
       else app.refresh();
     }
     sheet.querySelector('#uOk').onclick = function () { done(false); };
     const t = sheet.querySelector('#uTry');
     if (t) t.onclick = function () { done(true); };
   }
+  next();
 }
