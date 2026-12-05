@@ -60,7 +60,8 @@ button { font-family: inherit; color: inherit; border: 0; background: none; curs
   pointer-events: none;
 }
 #topbar > * { pointer-events: auto; }
-#topbar .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+#topbar .brand { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; }
+#topbar .brand > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 #topbar .crest {
   width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
