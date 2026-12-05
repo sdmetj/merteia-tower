@@ -305,7 +305,7 @@ function doAppraise(G, action, events) {
     h.fakeGrade = 'C';
     h.trust = Math.min(100, h.trust + 2);
     log(G, G.lastSeenAt, '훈련소', h.name + '의 적성 감정 — 재능 C, 주적성 ' + FAMILY_NAME[mainFamily(h)] + '.');
-    events.push(ev('appraise:done', { heroId: h.id, grade: 'C', name: h.name, latent: null, text: h.name + '의 재능은 C — 평범 이하. 주적성은 ' + FAMILY_NAME[mainFamily(h)] + '.' }));
+    events.push(ev('appraise:done', { heroId: h.id, grade: 'C', fake: true, name: h.name, latent: null, text: h.name + '의 재능은 C — 평범 이하. 주적성은 ' + FAMILY_NAME[mainFamily(h)] + '.' }));
     return { events: events };
   }
   const t = TALENT[h.talent] || TALENT.B;

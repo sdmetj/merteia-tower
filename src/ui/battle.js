@@ -218,7 +218,7 @@ function unitEl(u, els, side) {
   const d = document.createElement('div');
   d.className = 'unit ' + side + ' ' + u.row;
   const art = side === 'enemy' ? (u.art ? 'assets/' + u.art + '.webp' : '') : 'assets/chars/' + u.art + '.webp';
-  d.innerHTML = '<i class="pad"></i>' +
+  d.innerHTML = '<i class="pad"></i>' + (u.boss ? '<span class="boss">BOSS</span>' : '') +
     '<div class="card"><div class="art" style="background-image:url(\'' + art + '\')"></div>' +
     '<div class="shade"></div><div class="nm">' + esc(u.name) + '</div>' +
     '<div class="hp"><b style="width:100%"></b><span class="hpt"></span></div>' +

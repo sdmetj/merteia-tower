@@ -22,12 +22,12 @@ export function openBag(app, sel) {
   if (sel) app.bagTab = sel;
   openSheet({
     title: '가방', sub: '아이템을 골라 영웅에게 직접 건넨다',
-    body: bagHtml(app),
+    body: bagHtml(app, true),
     onMount: function (ov) { bindBag(app, ov, true); }
   });
 }
 
-function bagHtml(app) {
+function bagHtml(app, compact) {
   const G = app.G;
   const tab = app.bagTab || 'use';
   const items = Object.keys(G.items).filter(function (id) { return (G.items[id] || 0) > 0 && ITEMS[id]; });
@@ -66,8 +66,8 @@ function bagHtml(app) {
       '<div class="tiny gold" style="margin-top:4px">' + esc(selItem.use || '') + '</div>' +
       '<button class="btn primary wide" style="margin-top:6px" data-target-item="' + selItem.id + '">' + targetVerb(selItem) + '</button></div>';
   }
-  return '<div class="row between"><div><h1 style="font-size:15px">가방</h1><div class="tiny muted">재생석·물약·승급석·비밀 아이템·장비를 꺼내 영웅에게 직접 건넨다.</div></div>' +
-      '<span class="pill">◈ ' + fmt(G.wallet.gold) + '</span></div>' +
+  return (compact ? '' : '<div class="row between"><div><h1 style="font-size:15px">가방</h1><div class="tiny muted">재생석·물약·승급석·장비를 꺼내 영웅에게 직접 건넨다.</div></div>' +
+      '<span class="pill">◈ ' + fmt(G.wallet.gold) + '</span></div>') +
     '<div class="row" style="margin:6px 0;flex-wrap:wrap">' + TABS.map(function (t) {
       let n = 0;
       if (t.id === 'stone') n = G.stones.length;
@@ -107,7 +107,7 @@ function rerender(app) {
   if (ov && ov.classList.contains('on')) {
     const body = ov.querySelector('.sheet .body');
     if (body) {
-      body.innerHTML = bagHtml(app);
+      body.innerHTML = bagHtml(app, true);
       bindBag(app, body);
       return;
     }

@@ -28,6 +28,15 @@ export function renderHeroes(app, root) {
 
 function shownTalent(h) { return h.talentKnown ? (h.fakeGrade || h.talent) : '?'; }
 
+const STAT_ICON = {
+  bp: '<svg viewBox="0 0 24 24"><path d="M6 3v18M6 4h11l-2.5 3.5L17 11H6"/></svg>',
+  hp: '<svg viewBox="0 0 24 24"><path d="M12 20S4 14.5 4 9.2A4.2 4.2 0 0112 6a4.2 4.2 0 018 3.2C20 14.5 12 20 12 20z"/></svg>',
+  atk: '<svg viewBox="0 0 24 24"><path d="M4 20l3-3M7 17L18 6l2-2v4L9 19z"/><path d="M6 15l3 3"/></svg>',
+  def: '<svg viewBox="0 0 24 24"><path d="M12 3l7 2.5V12c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V5.5z"/></svg>',
+  mag: '<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.4L21 11l-6.6 2.6L12 20l-2.4-6.4L3 11l6.6-2.6z"/></svg>',
+  spd: '<svg viewBox="0 0 24 24"><path d="M4 18h9M4 14h13M6 10h12"/><path d="M15 5l4 4-4 4"/></svg>'
+};
+
 function hcard(h) {
   return '<button class="hcard" data-hero="' + h.id + '">' +
     '<div class="art" style="' + artBg(h.art) + ';background-size:cover;background-position:center 14%"></div>' +
@@ -162,8 +171,8 @@ export function openHero(app, id) {
           '<span class="tag ' + (h.talentKnown ? (shownTalent(h) === 'EX' ? 'r' : (shownTalent(h) === 'S' || shownTalent(h) === 'A') ? 'g' : '') : '') + '">재능 ' + (h.talentKnown ? shownTalent(h) + ' · ' + (TALENT[shownTalent(h)] || t).name : '?') + '</span></div>' +
         '<div class="small muted">' + esc(st.jobName) + ' · ' + esc(h.title || '이름 없는 자') + ' · ' + (h.status === 'injured' ? '<span class="danger">부상</span>' : h.status === 'tainted' ? '<span class="danger">오염</span>' : '정상') + '</div>' +
         '<div class="statgrid" style="margin-top:5px">' +
-          '<div class="s">전투력<b>' + st.bp + '</b></div><div class="s">HP<b>' + st.hp + '</b></div><div class="s">공격<b>' + st.atk + '</b></div>' +
-          '<div class="s">방어<b>' + st.def + '</b></div><div class="s">마법<b>' + st.mag + '</b></div><div class="s">속도<b>' + st.spd + '</b></div>' +
+          '<div class="s"><i>' + STAT_ICON.bp + '</i>전투력<b>' + st.bp + '</b></div><div class="s"><i>' + STAT_ICON.hp + '</i>HP<b>' + st.hp + '</b></div><div class="s"><i>' + STAT_ICON.atk + '</i>공격<b>' + st.atk + '</b></div>' +
+          '<div class="s"><i>' + STAT_ICON.def + '</i>방어<b>' + st.def + '</b></div><div class="s"><i>' + STAT_ICON.mag + '</i>마법<b>' + st.mag + '</b></div><div class="s"><i>' + STAT_ICON.spd + '</i>속도<b>' + st.spd + '</b></div>' +
         '</div>' +
         '<div class="tiny muted" style="margin-top:4px">Lv ' + h.level + '/' + cap + ' · 적합도 ' + Math.round(st.fit * 100) + '% · 신뢰 ' + h.trust + ' · 공포 ' + h.fear + ' · 투지 ' + h.resolve + ' · 오염 ' + (h.contamination || 0) + '</div>' +
         '<div style="margin-top:4px">' + aptHtml + '</div>' +

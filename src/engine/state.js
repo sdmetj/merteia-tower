@@ -51,7 +51,7 @@ export function createGame(seed, now) {
   ]);
   G.parties[0].leader = 'h_001';
   G.stones.push(makeStone(G, { kind: 'guide', floor: 1, title: '잿빛 입구 — 첫 기록', tags: ['전열', '기본'], insightBase: 1, auto: false }));
-  log(G, now, '성역', '영웅 넷이 문 앞에 섰다. 테레헨은 검집 하나를 들고 조용히 서 있다.');
+  log(G, now, '성역', '영웅 넷이 문 앞에 섰다. 이름도, 쓸모도 아직 모른다.');
   return G;
 }
 
@@ -200,6 +200,12 @@ export function normalize(G) {
     const cap = STAR_CAP[Math.max(1, h.starNow)];
     if (h.level > cap) h.level = cap;
     if (h.status === 'injured' && h.condition.injuryUntil && h.condition.injuryUntil < G.lastSeenAt) h.status = 'alive';
+    // V4 이름·칭호 마이그레이션 — 옛 세이브의 한국식 임시 이름을 판타지 이름으로 맞춘다.
+    const def = HERO_BY_ID[h.id];
+    if (def) {
+      if (h.secretAwakened) { if (def.id === TEREHEN.id) h.title = TEREHEN.title; }
+      else { h.name = def.name; h.title = def.title; }
+    }
   }
   if (G.map && !G.map.done) G.map = G.map;
   return G;

@@ -133,7 +133,7 @@ export function showAppraise(app, p) {
     title: '적성 감정 — ' + p.name,
     sub: '재능은 감정 전까지 ?. 숫자가 먼저 말하고, 감정이 이름을 붙인다.',
     body: '<div class="card gold"><div class="row between"><span>재능</span><b style="font-size:20px;color:#FFD76E">' + p.grade + '</b></div>' +
-      '<div class="small muted" style="margin-top:4px">' + (TALENT[p.grade] ? TALENT[p.grade].name + ' — 레벨당 성장 ×' + TALENT[p.grade].coef : '') + '</div>' +
+      '<div class="small muted" style="margin-top:4px">' + (p.fake ? '평범 이하. 더 볼 것은 없다.' : (TALENT[p.grade] ? TALENT[p.grade].name + ' — 레벨당 성장 ×' + TALENT[p.grade].coef : '')) + '</div>' +
       '<div class="small" style="margin-top:6px">' + esc(p.text) + '</div>' +
       (p.latent ? '<div class="small gold" style="margin-top:4px">잠재 적성: ' + p.latent + ' — 훈련으로 열린다.</div>' : '') +
       '</div>',
