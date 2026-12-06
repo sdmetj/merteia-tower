@@ -1,5 +1,5 @@
 // 모든 수치의 단일 출처. 밸런스는 이 파일만 고친다. (data: 함수 금지)
-export const DATA_VERSION = '2026-12-05.v3.1';
+export const DATA_VERSION = '2026-12-06.v4.2';
 export const SAVE_SCHEMA = 3;
 export const SAVE_KEY = 'merteia.v3.save';
 
@@ -39,6 +39,25 @@ export const ASCEND_COST = {
 };
 // 4성 이상 승급 실패 → 오염 분기
 export const ASCEND = { failBase: 0, fail4: 0.18, fail5: 0.25, fail6: 0.32, contamination: 40, taintAt: 100 };
+
+// 합성제단 — 강화 합성(베이스 + 재료 1~3) / 조합 합성(같은 성급 3~4 → 상위 성급 1)
+// ★5 이상·부대 편성 중·서브마스터는 재료로 쓰지 않는다(실수 방지).
+export const SYNTH = {
+  matStarMax: 4,
+  boost: {
+    minMats: 1, maxMats: 3,
+    goldPerMat: 120,
+    fearPerMat: 2,
+    expBase: 60, expPerLevel: 10, expStarMul: 0.4,
+    bonusPerStar: 0.02, bonusCap: 0.30,
+    inheritBase: 0.20, inheritPerStar: 0.05
+  },
+  combine: {
+    need: { 1: 3, 2: 3, 3: 4, 4: 4 },
+    gold: { 1: 300, 2: 600, 3: 1200, 4: 2400 },
+    fearPerMat: 1
+  }
+};
 
 export const CP_W = { hp: 0.22, atk: 4.2, def: 3.4, mag: 3.2, res: 3.0, spd: 1.0 };
 
@@ -146,4 +165,4 @@ export const ECONOMY = {
 };
 
 // 버전
-export const BUILD = 'v4.1.0';
+export const BUILD = 'v4.2.0';

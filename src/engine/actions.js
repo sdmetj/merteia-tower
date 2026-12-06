@@ -1,5 +1,5 @@
 // 모든 상태 변경의 단일 입구 — dispatch(G, action) → { events }
-import { SUMMON, ASCEND_COST, ASCEND, TALENT, TALENT_DIST, TEREHEN, SCREENING, ECONOMY, VISION, STAR_CAP } from '../data/balance.js';
+import { SUMMON, ASCEND_COST, ASCEND, TALENT, TALENT_DIST, TEREHEN, SCREENING, ECONOMY, VISION, STAR_CAP, SYNTH } from '../data/balance.js';
 import { HERO_BY_ID, PERSONA_NAME } from '../data/heroes.js';
 import { JOBS, JOB_LIST, FAMILY_NAME } from '../data/jobs.js';
 import { SKILLS, JOB_SKILLS } from '../data/skills.js';
@@ -7,7 +7,8 @@ import { ITEMS } from '../data/items.js';
 import { FLOOR_MAP, FLOORS, REWARD } from '../data/floors.js';
 import { FACILITIES, FACILITY_BY_ID } from '../data/facilities.js';
 import { TRAITS, TRAIT_STEPS, TRAIT_MAX, REGIMES } from '../data/traits.js';
-import { addHero, removeHero, log, setParty, aliveHeroes, makeStone, starterSwap } from './state.js';
+import { addHero, addSynthHero, removeHero, log, setParty, aliveHeroes, makeStone, starterSwap } from './state.js';
+import { synthMatReason, boostPreview, combineNeed, combineGold, combinePool, makeSynthHeroSpec } from './synth.js';
 import { heroStats, expToNext, statCap, jobFit, cpOf, bpOf } from './calc.js';
 import { generateMap, mapTick, nodeById, findPath, bestInsight } from './mapgen.js';
 import { recordVision, manualScreen, autoScreen } from './vision.js';
@@ -36,6 +37,8 @@ export function dispatch(G, action) {
     case 'APPRAISE': return doAppraise(G, action, events);
     case 'JOB': return doJob(G, action, events);
     case 'PROMOTE': return doPromote(G, action, events);
+    case 'SYNTH_BOOST': return doSynthBoost(G, action, events);
+    case 'SYNTH_COMBINE': return doSynthCombine(G, action, events);
     case 'TRAIN': return doTrain(G, action, events);
     case 'REST': return doRest(G, action, events);
     case 'MINE': return doMine(G, action, events);
@@ -375,6 +378,165 @@ function doPromote(G, action, events) {
   h.trust = Math.min(100, h.trust + 3);
   log(G, G.lastSeenAt, '합성제단', iGa(h.name) + ' ' + h.starNow + '성이 되었습니다.');
   events.push(ev('promote:ok', { heroId: h.id, star: h.starNow, text: iGa(h.name) + ' ' + h.starNow + '성이 되었습니다. 상한 Lv' + statCap(h.starNow) + '.' }));
+  return { events: events };
+}
+
+// ── 합성제단 ───────────────────────────────────────
+
+// 조합으로 태어난 영웅이 부대에 빈 자리가 있으면 들어간다.
+function autoSlot(G, h) {
+  const p = G.parties[G.activeParty];
+  if (!p || p.slots.length >= 6) return false;
+  const job = JOBS[h.job.id] || JOBS.swordsman;
+  let front = 0, back = 0;
+  for (let i = 0; i < p.slots.length; i++) {
+    if (p.slots[i].row === 'back') back++; else front++;
+  }
+  let row = job.row === 'back' ? 'back' : 'front';
+  if ((row === 'front' ? front : back) >= 3) row = row === 'front' ? 'back' : 'front';
+  if ((row === 'front' ? front : back) >= 3) return false;
+  p.slots.push({ hero: h.id, row: row });
+  if (!p.leader) p.leader = h.id;
+  return true;
+}
+
+function pct(v) { return Math.round((v || 0) * 100); }
+
+// 강화 합성 — 베이스 1명 + 재료 1~3명. 경험·영구 보정·확률 계승.
+function doSynthBoost(G, action, events) {
+  const base = G.heroes[action.base];
+  if (!base || base.status === 'dead') return { events: [ev('toast', { text: '베이스 영웅을 먼저 고르세요.', bad: true })] };
+  const raw = Array.isArray(action.mats) ? action.mats : [];
+  const ids = [];
+  for (let i = 0; i < raw.length; i++) if (raw[i] && ids.indexOf(raw[i]) < 0) ids.push(raw[i]);
+  if (ids.length < SYNTH.boost.minMats) return { events: [ev('toast', { text: '재료 영웅을 1명 이상 고르세요.', bad: true })] };
+  if (ids.length > SYNTH.boost.maxMats) return { events: [ev('toast', { text: '재료는 최대 3명까지입니다.', bad: true })] };
+  const mats = [];
+  for (let i = 0; i < ids.length; i++) {
+    const h = G.heroes[ids[i]];
+    const why = synthMatReason(G, h, base.id);
+    if (why) return { events: [ev('toast', { text: why, bad: true })] };
+    mats.push(h);
+  }
+  const pv = boostPreview(G, base, mats);
+  if (G.wallet.gold < pv.gold) return { events: [ev('toast', { text: '금이 부족합니다. (' + pv.gold + ' 필요)', bad: true })] };
+
+  G.wallet.gold -= pv.gold;
+  G.sanctum.fear = Math.min(100, (G.sanctum.fear || 0) + pv.fear);
+  G.stats.synth = (G.stats.synth || 0) + 1;
+  G.stats.synthBoost = (G.stats.synthBoost || 0) + 1;
+
+  const levelBefore = base.level;
+  const matNames = mats.map(function (h) { return h.name; });
+
+  // 계승 — 재료마다 굴리고, 특성 1개·스킬 1개까지만.
+  let gotTrait = null, gotSkill = null;
+  base.traits = base.traits || {};
+  base.skills = base.skills || [];
+  for (let i = 0; i < mats.length; i++) {
+    const m = mats[i];
+    const chance = Math.min(0.85, SYNTH.boost.inheritBase + SYNTH.boost.inheritPerStar * m.starNow);
+    if (rng(G.seed, 'synthinh' + G.stats.synth + base.id + i)() >= chance) continue;
+    if (!gotTrait) {
+      const keys = Object.keys(m.traits || {});
+      for (let k = 0; k < keys.length; k++) {
+        if (!base.traits[keys[k]] && TRAITS[keys[k]]) {
+          base.traits[keys[k]] = 1;
+          gotTrait = { id: keys[k], name: TRAITS[keys[k]].name, from: m.name };
+          break;
+        }
+      }
+    }
+    if (!gotTrait && !gotSkill) {
+      for (let k = 0; k < (m.skills || []).length; k++) {
+        const sid = m.skills[k];
+        if (SKILLS[sid] && base.skills.indexOf(sid) < 0 && base.skills.length < 4) {
+          base.skills.push(sid);
+          gotSkill = { id: sid, name: SKILLS[sid].name, from: m.name };
+          break;
+        }
+      }
+    }
+    if (gotTrait && gotSkill) break;
+  }
+
+  // 영구 보정
+  const cur = base.synthBonus || { atk: 0, def: 0, hp: 0 };
+  base.synthBonus = {
+    atk: Math.round(((cur.atk || 0) + pv.atk) * 1000) / 1000,
+    def: Math.round(((cur.def || 0) + pv.def) * 1000) / 1000,
+    hp: Math.round(((cur.hp || 0) + pv.hp) * 1000) / 1000
+  };
+  const ups = addExp(G, base, pv.exp);
+  base.mind.push({ kind: 'synth', text: matNames.join(', ') + '을(를) 제단에서 삼켰습니다.', at: G.lastSeenAt, salience: 60 });
+  if (base.mind.length > 12) base.mind.shift();
+
+  // 재료 소멸
+  for (let i = 0; i < mats.length; i++) removeHero(G, mats[i].id, 'synth', G.lastSeenAt, '합성제단');
+
+  let text = iGa(base.name) + ' 강화 합성을 마쳤습니다. 재료 ' + matNames.join(', ') + '. 경험 +' + pv.exp +
+    ', 공 +' + pct(pv.atk) + '% · 방 +' + pct(pv.def) + '% · HP +' + pct(pv.hp) + '%';
+  if (gotTrait) text += ', 특성 「' + gotTrait.name + '」 계승';
+  if (gotSkill) text += ', 스킬 「' + gotSkill.name + '」 계승';
+  log(G, G.lastSeenAt, '합성제단', text + '.');
+  events.push(ev('synth:boost', {
+    baseId: base.id, name: base.name, star: base.starNow, levelBefore: levelBefore, levelAfter: base.level, ups: ups,
+    exp: pv.exp, gold: pv.gold, fear: pv.fear, bonus: { atk: pv.atk, def: pv.def, hp: pv.hp },
+    trait: gotTrait, skill: gotSkill, mats: matNames,
+    text: text
+  }));
+  events.push(ev('party:changed'));
+  return { events: events };
+}
+
+// 조합 합성 — 같은 성급 3~4명 → 상위 성급 1명.
+function doSynthCombine(G, action, events) {
+  const star = Math.floor(Number(action.star) || 0);
+  const need = combineNeed(star);
+  if (!need) return { events: [ev('toast', { text: '조합은 ★1~★4에서만 할 수 있습니다.', bad: true })] };
+  const raw = Array.isArray(action.mats) ? action.mats : [];
+  const ids = [];
+  for (let i = 0; i < raw.length; i++) if (raw[i] && ids.indexOf(raw[i]) < 0) ids.push(raw[i]);
+  if (ids.length !== need) return { events: [ev('toast', { text: '★' + star + ' 재료는 ' + need + '명이어야 합니다.', bad: true })] };
+  const mats = [];
+  for (let i = 0; i < ids.length; i++) {
+    const h = G.heroes[ids[i]];
+    const why = synthMatReason(G, h, null, star);
+    if (why) return { events: [ev('toast', { text: why, bad: true })] };
+    mats.push(h);
+  }
+  const gold = combineGold(star);
+  if (G.wallet.gold < gold) return { events: [ev('toast', { text: '금이 부족합니다. (' + gold + ' 필요)', bad: true })] };
+
+  G.wallet.gold -= gold;
+  G.sanctum.fear = Math.min(100, (G.sanctum.fear || 0) + SYNTH.combine.fearPerMat * need);
+  G.stats.synth = (G.stats.synth || 0) + 1;
+  G.stats.synthCombine = (G.stats.synthCombine || 0) + 1;
+
+  const target = star + 1;
+  const pool = combinePool(G, target);
+  let born = null;
+  let summonedFromPool = false;
+  if (pool.length) {
+    const pick = pool[Math.floor(rng(G.seed, 'synthpool' + G.stats.synth + '_' + star)() * pool.length) % pool.length];
+    born = addHero(G, pick.id, G.lastSeenAt);
+    summonedFromPool = true;
+  } else {
+    born = addSynthHero(G, makeSynthHeroSpec(G, target), G.lastSeenAt);
+  }
+  const matNames = mats.map(function (h) { return h.name; });
+  for (let i = 0; i < mats.length; i++) removeHero(G, mats[i].id, 'synth', G.lastSeenAt, '합성제단');
+  const slotted = autoSlot(G, born);
+
+  const text = matNames.join(', ') + '을(를) 하나로 엮어 조합 합성 — ★' + target + ' ' + iGa(born.name) + ' 태어났습니다.' +
+    ' (비용 금 ' + gold + ', 공포 +' + (SYNTH.combine.fearPerMat * need) + ')';
+  log(G, G.lastSeenAt, '합성제단', text);
+  events.push(ev('synth:combine', {
+    star: target, fromStar: star, need: need, gold: gold, mats: matNames,
+    hero: { id: born.id, name: born.name, star: born.starNow, talent: born.talent, art: born.art, job: born.job.id, title: born.title },
+    fromPool: summonedFromPool, slotted: slotted, text: text
+  }));
+  events.push(ev('party:changed'));
   return { events: events };
 }
 

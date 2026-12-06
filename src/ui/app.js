@@ -8,9 +8,10 @@ import { renderVisions } from './visions.js';
 import { renderJournal, renderPolitics } from './journal.js';
 import { renderBag, openBag } from './bag.js';
 import { renderMap, openClash } from './battle.js';
-import { openSheet, closeSheet, toast, esc, fmt, artBg } from './dom.js';
+import { openSheet, closeSheet, toast, esc, fmt, artBg, stars } from './dom.js';
 import { FLOOR_MAP } from '../data/floors.js';
 import { TALENT, TEREHEN } from '../data/balance.js';
+import { JOBS } from '../data/jobs.js';
 import { ITEMS } from '../data/items.js';
 
 export function createApp(G, opts) {
@@ -41,6 +42,8 @@ export function createApp(G, opts) {
       else if (e.kind === 'terchen:awaken') showAwaken(app, p);
       else if (e.kind === 'appraise:done') showAppraise(app, p);
       else if (e.kind === 'promote:ok' || e.kind === 'promote:fail') { toast(p.text, e.kind === 'promote:fail'); }
+      else if (e.kind === 'synth:boost') { showSynthBoost(app, p); }
+      else if (e.kind === 'synth:combine') { showSynthCombine(app, p); }
       else if (e.kind === 'hero:death') toast(p.name + ' 돌아오지 못했습니다.', true);
       else if (e.kind === 'trait') toast(p.text || (p.name + ' — 「' + p.traitName + '」 각성'));
       else if (e.kind === 'map:start') { go('map'); }
@@ -118,6 +121,60 @@ export function createApp(G, opts) {
 
   render();
   return app;
+}
+
+export function showSynthBoost(app, p) {
+  app.altarState = null;
+  const bonus = p.bonus || { atk: 0, def: 0, hp: 0 };
+  const bonusTxt = '공 +' + Math.round((bonus.atk || 0) * 100) + '% · 방 +' + Math.round((bonus.def || 0) * 100) + '% · HP +' + Math.round((bonus.hp || 0) * 100) + '%';
+  const body =
+    '<div class="card gold"><div class="row between"><div><b style="font-size:15px">' + esc(p.name) + '</b> <span class="stars">' + stars(p.star) + '</span></div>' +
+      '<span class="tag g">강화 합성</span></div>' +
+      '<div class="kv" style="margin-top:5px"><span>레벨</span><b>Lv ' + p.levelBefore + ' → ' + p.levelAfter + '</b></div>' +
+      '<div class="kv"><span>경험</span><b>+' + fmt(p.exp) + '</b></div>' +
+      '<div class="kv"><span>제단 보정</span><b>' + bonusTxt + '</b></div>' +
+      (p.trait ? '<div class="kv"><span>계승한 특성</span><b>「' + esc(p.trait.name) + '」</b></div>' : '') +
+      (p.skill ? '<div class="kv"><span>계승한 스킬</span><b>「' + esc(p.skill.name) + '」</b></div>' : '') +
+      '<div class="help" style="margin-top:5px">재료 ' + esc((p.mats || []).join(', ')) + '은(는) 제단이 삼켰습니다. 공포 +' + p.fear + ', 금 −' + fmt(p.gold) + '.</div>' +
+      (p.ups ? '' : '<div class="tiny muted" style="margin-top:3px">경험은 쌓였지만 이번에는 레벨이 오르지 않았습니다.</div>') +
+      (!p.trait && !p.skill ? '<div class="tiny muted" style="margin-top:3px">재료의 재능은 넘어오지 않았습니다.</div>' : '') +
+    '</div>';
+  openSheet({
+    title: '강화 합성 완료', sub: '재료는 돌아오지 않습니다', body: body,
+    foot: '<button class="btn ghost" data-x="altar">합성제단으로</button><button class="btn primary grow" data-x="hero">영웅 보기</button>',
+    onMount: function (ov) {
+      ov.querySelector('[data-x="altar"]').onclick = function () { closeSheet(); openFacility(app, 'altar'); };
+      ov.querySelector('[data-x="hero"]').onclick = function () { closeSheet(); openHero(app, p.baseId); };
+    }
+  });
+}
+
+export function showSynthCombine(app, p) {
+  app.altarState = null;
+  const h = p.hero;
+  const jobName = (JOBS[h.job] || {}).name || h.job;
+  const body =
+    '<div class="row" style="gap:10px;align-items:flex-start">' +
+      '<div style="width:86px;height:118px;border-radius:9px;overflow:hidden;flex:0 0 86px;border:1px solid rgba(217,188,130,0.4)">' +
+        '<div style="width:100%;height:100%;' + artBg(h.art) + ';background-size:cover;background-position:center 12%"></div></div>' +
+      '<div class="grow">' +
+        '<div class="row between"><div><b style="font-size:16px">' + esc(h.name) + '</b> <span class="stars">' + stars(h.star) + '</span></div>' +
+          '<span class="tag g">새로 태어남</span></div>' +
+        '<div class="small muted" style="margin-top:3px">' + esc(jobName) + ' · ' + esc(h.title || '') + '</div>' +
+        '<div class="kv" style="margin-top:5px"><span>성급</span><b>★' + p.fromStar + ' → ★' + p.star + '</b></div>' +
+        '<div class="kv"><span>재능</span><b>' + h.talent + '</b></div>' +
+        '<div class="kv"><span>비용</span><b>금 ' + fmt(p.gold) + '</b></div>' +
+        '<div class="kv"><span>합류</span><b>' + (p.slotted ? '부대에 자동 편성' : '로스터에 합류') + '</b></div>' +
+      '</div></div>' +
+    '<div class="help" style="margin-top:6px">재료 ' + esc((p.mats || []).join(', ')) + '은(는) 하나로 엮였습니다. ' + (p.fromPool ? '잊힌 이름 하나가 제단에서 다시 불렸습니다.' : '제단이 새 이름을 빚었습니다.') + '</div>';
+  openSheet({
+    title: '조합 합성 완료', sub: '★' + p.star + ' 영웅이 로스터에 합류했습니다', body: body,
+    foot: '<button class="btn ghost" data-x="altar">합성제단으로</button><button class="btn primary grow" data-x="hero">영웅 보기</button>',
+    onMount: function (ov) {
+      ov.querySelector('[data-x="altar"]').onclick = function () { closeSheet(); openFacility(app, 'altar'); };
+      ov.querySelector('[data-x="hero"]').onclick = function () { closeSheet(); openHero(app, h.id); };
+    }
+  });
 }
 
 export function showAwaken(app, p) {

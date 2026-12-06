@@ -8,6 +8,7 @@ import { JOBS } from '../data/jobs.js';
 import { ITEMS } from '../data/items.js';
 import { LAWS } from '../data/traits.js';
 import { heroStats, statCap } from '../engine/calc.js';
+import { matCandidates, boostPreview, combineNeed, combineGold, combineMaxStar, combinePool } from '../engine/synth.js';
 import { esc, fmt, openSheet, closeSheet, toast, artBg, stars, timeAgo } from './dom.js';
 
 export function renderHub(app, root) {
@@ -266,28 +267,185 @@ function openTactics(app) {
 
 function openAltar(app) {
   const G = app.G;
-  const list = G.order.map(function (id) { return G.heroes[id]; }).filter(function (h) { return h && h.status !== 'dead'; });
-  const ready = list.filter(function (h) { return h.level >= statCap(h.starNow) && h.starNow < 7; });
+  const st = altarState(app);
+  const alive = G.order.map(function (id) { return G.heroes[id]; }).filter(function (h) { return h && h.status !== 'dead'; });
+  const tabs = [{ id: 'synth', name: '영웅 합성' }, { id: 'promote', name: '승급 의식' }, { id: 'purge', name: '징벌 처분' }];
+
+  let body = '';
+  let foot = '';
+
+  if (st.tab === 'synth') {
+    const modes = [{ id: 'boost', name: '강화 합성' }, { id: 'combine', name: '조합 합성' }];
+    body = '<div class="seg">' + modes.map(function (m) {
+      return '<button class="sg' + (st.mode === m.id ? ' on' : '') + '" data-mode="' + m.id + '">' + m.name + '</button>';
+    }).join('') + '</div>';
+    if (st.mode === 'boost') {
+      const base = st.base ? G.heroes[st.base] : null;
+      const mats = st.mats.map(function (id) { return G.heroes[id]; }).filter(Boolean);
+      const cands = matCandidates(G, st.base, null);
+      const pv = base && mats.length ? boostPreview(G, base, mats) : null;
+      body += '<div class="split">' +
+        '<div><h3 style="margin-top:2px">베이스 <span class="tiny muted">1명</span></h3>' +
+          '<div class="hlist">' + (alive.length ? alive.map(function (h) {
+            const note = inPartyOf(G, h.id) ? '편성 중' : '';
+            return altarHeroRow(h, 'data-base="' + h.id + '"', st.base === h.id, note, '');
+          }).join('') : '<div class="empty-note">영웅이 없습니다.</div>') + '</div></div>' +
+        '<div><h3 style="margin-top:2px">재료 <span class="tiny muted">' + mats.length + '/' + 3 + '</span></h3>' +
+          '<div class="hlist">' + (!base ? '<div class="empty-note">베이스를 먼저 고르세요.</div>' : cands.length ? cands.map(function (h) {
+            const on = st.mats.indexOf(h.id) >= 0;
+            return altarHeroRow(h, 'data-mat="' + h.id + '"', on, '', on ? '✓' : '＋');
+          }).join('') : '<div class="empty-note">재료로 쓸 수 있는 영웅이 없습니다.</div>') + '</div></div>' +
+        '</div>' +
+        '<div class="help" style="margin-top:5px">재료는 제단이 삼킵니다. ★5 이상·편성 중·서브마스터는 재료가 될 수 없습니다.</div>';
+      foot = '<span class="tiny ' + (pv ? '' : 'muted') + ' grow">' + (pv
+        ? '금 ' + fmt(pv.gold) + ' · 공포 +' + pv.fear + ' · 경험 +' + fmt(pv.exp) + ' · 공 +' + Math.round(pv.atk * 100) + '% · 방 +' + Math.round(pv.def * 100) + '% · HP +' + Math.round(pv.hp * 100) + '% · 계승 ' + Math.round(pv.chance * 100) + '%'
+        : '베이스와 재료를 고르면 결과가 표시됩니다.') + '</span>' +
+        '<button class="btn primary" data-exec="boost"' + (pv && G.wallet.gold >= pv.gold ? '' : ' disabled') + '>강화 합성</button>';
+    } else {
+      const maxStar = combineMaxStar();
+      let segs = '';
+      for (let s = 1; s <= maxStar; s++) {
+        const need = combineNeed(s);
+        const have = matCandidates(G, null, s).length;
+        segs += '<button class="sg' + (st.star === s ? ' on' : '') + '" data-cstar="' + s + '">★' + s + ' · ' + need + '명 <span class="tiny muted">· 보유 ' + have + '</span></button>';
+      }
+      body += '<div class="seg" style="flex-wrap:wrap">' + segs + '</div>';
+      if (!st.star) {
+        body += '<div class="empty-note">합칠 성급을 고르세요. 같은 성급 ' + 3 + '~' + 4 + '명을 바치면 한 단계 위 영웅이 태어납니다.</div>';
+        foot = '<span class="tiny muted grow">재료는 같은 성급이어야 합니다.</span>';
+      } else {
+        const need = combineNeed(st.star);
+        const gold = combineGold(st.star);
+        const cands = matCandidates(G, null, st.star);
+        const picked = st.mats.filter(function (id) { const h = G.heroes[id]; return h && h.starNow === st.star; });
+        const poolN = combinePool(G, st.star + 1).length;
+        body += '<div class="split"><div>' +
+          '<h3 style="margin-top:2px">★' + st.star + ' 재료 <span class="tiny muted">' + picked.length + '/' + need + '</span></h3>' +
+          '<div class="hlist">' + (cands.length ? cands.map(function (h) {
+            return altarHeroRow(h, 'data-cmat="' + h.id + '"', st.mats.indexOf(h.id) >= 0, '', st.mats.indexOf(h.id) >= 0 ? '✓' : '＋');
+          }).join('') : '<div class="empty-note">★' + st.star + ' 재료가 없습니다.</div>') + '</div></div>' +
+          '<div><h3 style="margin-top:2px">결과</h3>' +
+          '<div class="card gold"><b>★' + st.star + ' → ★' + (st.star + 1) + '</b>' +
+            '<div class="small muted" style="margin-top:3px">미보유 ★' + (st.star + 1) + ' 영웅 ' + poolN + '명 중에서 나오거나, 없으면 제단이 새로 빚습니다.</div>' +
+            '<div class="kv" style="margin-top:4px"><span>비용</span><b>금 ' + fmt(gold) + '</b></div>' +
+            '<div class="kv"><span>공포</span><b>+' + (need * 1) + '</b></div>' +
+            '<div class="kv"><span>재료</span><b>' + picked.length + ' / ' + need + '명</b></div></div>' +
+          '<div class="help" style="margin-top:5px">재료는 모두 사라집니다. 태어난 영웅은 ★' + (st.star + 1) + '으로 로스터에 합류합니다.</div></div></div>';
+        foot = '<span class="tiny ' + (picked.length === need ? '' : 'muted') + ' grow">' + (picked.length === need ? '준비되었습니다. 되돌릴 수 없습니다.' : '재료 ' + need + '명을 모두 고르세요.') + '</span>' +
+          '<button class="btn primary" data-exec="combine"' + (picked.length === need && G.wallet.gold >= gold ? '' : ' disabled') + '>조합 합성</button>';
+      }
+    }
+  } else if (st.tab === 'promote') {
+    const rows = alive.filter(function (h) { return h.starNow < 7; });
+    body = '<div class="list" style="max-height:190px;overflow:auto">' + (rows.length ? rows.map(function (h) {
+      const cap = statCap(h.starNow);
+      const cost = { 1: [1, 260], 2: [2, 700], 3: [3, 1600], 4: [5, 3800], 5: [8, 9000], 6: [12, 22000] }[h.starNow];
+      const ready = h.level >= cap && h.status !== 'tainted' && cost;
+      return '<div class="li"><div class="ic">✦</div><div class="tx"><b>' + esc(h.name) + '</b> <span class="tiny gold">' + stars(h.starNow) + '</span>' +
+        '<small>Lv ' + h.level + '/' + cap + ' · ' + h.starNow + '성 → ' + (h.starNow + 1) + '성' + (cost ? ' · 승급석 ' + cost[0] + ' · 금 ' + fmt(cost[1]) : '') + (h.starNow >= 3 ? ' · 실패 시 오염 +40' : '') + (h.status === 'tainted' ? ' · <span class="danger">오염</span>' : '') + '</small></div>' +
+        (ready ? '<button class="btn sm" data-pr="' + h.id + '">승급</button>' : '<span class="tiny muted">' + (h.status === 'tainted' ? '정화 필요' : '상한 미달') + '</span>') + '</div>';
+    }).join('') : '<div class="empty-note">승급할 수 있는 영웅이 없습니다.</div>') + '</div>' +
+      '<div class="help" style="margin-top:6px">레벨 상한에 닿은 영웅에게 승급석과 금을 바치면 성급과 상한이 함께 오릅니다. 4성부터는 의식이 흔들릴 수 있어, 실패하면 오염이 쌓입니다.</div>';
+    foot = '<span class="tiny muted grow">승급석 ' + (G.items.it_promote || 0) + '개 · 금 ' + fmt(G.wallet.gold) + '</span>' +
+      '<button class="btn ghost" data-goto="synth">영웅 합성</button>';
+  } else {
+    const targets = alive.filter(function (h) { return h.starNow < 6; });
+    body = '<div class="split"><div><h3 style="margin-top:2px">처분 대상</h3><div class="list" style="max-height:190px;overflow:auto">' +
+      (targets.length ? targets.map(function (h) {
+        return '<div class="li"><div class="ic">☩</div><div class="tx"><b>' + esc(h.name) + '</b> <span class="tiny gold">' + stars(h.starNow) + '</span><small>신뢰 ' + h.trust + ' · ' + esc(JOBS[h.job.id].name) + ' · Lv ' + h.level + '</small></div><button class="btn sm danger" data-pg="' + h.id + '">처분</button></div>';
+      }).join('') : '<div class="empty-note">바칠 수 있는 영웅이 없습니다.</div>') + '</div></div>' +
+      '<div><h3 style="margin-top:2px">징벌적 처분</h3><div class="help">말을 듣지 않는 영웅을 제단에 바칩니다. 영구 소멸, 공포 +12, 전원 신뢰 −4. ★6은 바칠 수 없습니다. 세 번째 처분부터는 누군가 마스터를 다르게 보기 시작합니다.</div>' +
+      '<div class="kv" style="margin-top:6px"><span>현재 공포</span><b>' + G.sanctum.fear + '/100</b></div>' +
+      '<div class="kv"><span>처분 횟수</span><b>' + (G.sanctum.purgeCount || 0) + '회</b></div></div></div>';
+    foot = '<span class="tiny muted grow">처분은 합성과 다릅니다. 재료가 아니라 본보기입니다.</span>' +
+      '<button class="btn ghost" data-goto="synth">영웅 합성</button>';
+  }
+
   openSheet({
-    title: '합성제단', sub: '승급 의식과 처분. 되돌릴 수 없습니다.',
-    body: '<div class="split"><div><h3>승급 의식</h3><div class="list">' + (ready.length ? ready.map(function (h) {
-      const cost = { 1: [1, 260], 2: [2, 700], 3: [3, 1600], 4: [5, 3800], 5: [8, 9000], 6: [12, 22000] }[h.starNow] || [1, 100];
-      return '<div class="li"><div class="ic">✦</div><div class="tx"><b>' + esc(h.name) + '</b><small>' + h.starNow + '성 → ' + (h.starNow + 1) + '성 · 승급석 ' + cost[0] + ' · 금 ' + fmt(cost[1]) + (h.starNow >= 3 ? ' · 실패 시 오염 +40' : '') + '</small></div>' +
-        '<button class="btn sm" data-pr="' + h.id + '">승급</button></div>';
-    }).join('') : '<div class="empty-note">아직 레벨 상한에 닿은 영웅이 없습니다. 상한까지 키우면 승급할 수 있습니다.</div>') + '</div>' +
-      '<div class="help" style="margin-top:6px">승급하면 성급과 레벨 상한이 함께 오릅니다. 4성부터는 의식이 흔들릴 수 있어, 실패하면 오염이 쌓입니다.</div></div>' +
-      '<div><h3 class="danger">징벌적 처분</h3><div class="help">말을 듣지 않는 영웅을 제단에 바칩니다. 영구 소멸, 공포 +12, 전원 신뢰 −4. ★6는 바칠 수 없습니다.</div>' +
-      '<div class="list">' + list.filter(function (h) { return h.starNow < 6; }).slice(0, 8).map(function (h) {
-        return '<div class="li"><div class="ic">☩</div><div class="tx"><b>' + esc(h.name) + '</b><small>신뢰 ' + h.trust + ' · ' + esc(JOBS[h.job.id].name) + '</small></div><button class="btn sm danger" data-pg="' + h.id + '">처분</button></div>';
-      }).join('') + '</div></div></div>' +
-      '<div class="kv" style="margin-top:6px"><span>현재 공포</span><b>' + G.sanctum.fear + '/100</b></div>',
+    title: '합성제단', sub: '영웅을 합치고, 승급하고, 바칩니다. 재료가 된 영웅은 돌아오지 않습니다.',
+    body: '<div class="tabs">' + tabs.map(function (t) {
+      return '<button class="tb' + (st.tab === t.id ? ' on' : '') + '" data-tab="' + t.id + '">' + t.name + '</button>';
+    }).join('') + '</div>' + body,
+    foot: foot,
     onMount: function (ov) {
-      ov.querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { app.act({ type: 'PROMOTE', hero: b.getAttribute('data-pr') }); }; });
-      ov.querySelectorAll('[data-pg]').forEach(function (b) {
-        b.onclick = function () { confirmPurge(app, b.getAttribute('data-pg')); };
+      function rerender() { openAltar(app); }
+      ov.querySelectorAll('[data-tab]').forEach(function (b) {
+        b.onclick = function () { st.tab = b.getAttribute('data-tab'); rerender(); };
       });
+      ov.querySelectorAll('[data-goto]').forEach(function (b) {
+        b.onclick = function () { st.tab = b.getAttribute('data-goto'); rerender(); };
+      });
+      ov.querySelectorAll('[data-mode]').forEach(function (b) {
+        b.onclick = function () { st.mode = b.getAttribute('data-mode'); rerender(); };
+      });
+      ov.querySelectorAll('[data-base]').forEach(function (b) {
+        b.onclick = function () {
+          const id = b.getAttribute('data-base');
+          st.base = st.base === id ? null : id;
+          st.mats = st.mats.filter(function (m) { return m !== st.base; });
+          rerender();
+        };
+      });
+      ov.querySelectorAll('[data-mat]').forEach(function (b) {
+        b.onclick = function () {
+          const id = b.getAttribute('data-mat');
+          const i = st.mats.indexOf(id);
+          if (i >= 0) st.mats.splice(i, 1);
+          else if (st.mats.length < 3) st.mats.push(id);
+          rerender();
+        };
+      });
+      ov.querySelectorAll('[data-cstar]').forEach(function (b) {
+        b.onclick = function () { st.star = Number(b.getAttribute('data-cstar')); st.mats = []; rerender(); };
+      });
+      ov.querySelectorAll('[data-cmat]').forEach(function (b) {
+        b.onclick = function () {
+          const id = b.getAttribute('data-cmat');
+          const need = combineNeed(st.star);
+          const i = st.mats.indexOf(id);
+          if (i >= 0) st.mats.splice(i, 1);
+          else if (st.mats.length < need) st.mats.push(id);
+          rerender();
+        };
+      });
+      const ex = ov.querySelector('[data-exec]');
+      if (ex) ex.onclick = function () {
+        const kind = ex.getAttribute('data-exec');
+        const res = kind === 'boost'
+          ? app.act({ type: 'SYNTH_BOOST', base: st.base, mats: st.mats.slice() })
+          : app.act({ type: 'SYNTH_COMBINE', star: st.star, mats: st.mats.slice() });
+        const done = (res || []).some(function (e) { return e.kind === 'synth:boost' || e.kind === 'synth:combine'; });
+        if (!done) rerender();
+      };
+      ov.querySelectorAll('[data-pr]').forEach(function (b) { b.onclick = function () { app.act({ type: 'PROMOTE', hero: b.getAttribute('data-pr') }); rerender(); }; });
+      ov.querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { confirmPurge(app, b.getAttribute('data-pg')); }; });
     }
   });
+}
+
+function altarState(app) {
+  if (!app.altarState) app.altarState = { tab: 'synth', mode: 'boost', base: null, mats: [], star: null };
+  const st = app.altarState;
+  st.mats = (st.mats || []).filter(function (id) { return !!app.G.heroes[id]; });
+  if (st.base && !app.G.heroes[st.base]) st.base = null;
+  return st;
+}
+
+function inPartyOf(G, id) {
+  for (let i = 0; i < G.parties.length; i++) {
+    const p = G.parties[i];
+    for (let j = 0; j < p.slots.length; j++) if (p.slots[j].hero === id) return true;
+  }
+  return false;
+}
+
+function altarHeroRow(h, attr, selected, note, marker) {
+  const job = JOBS[h.job.id] ? JOBS[h.job.id].name : '';
+  return '<button class="hrow' + (selected ? ' on' : '') + '" ' + attr + '>' +
+    '<span class="face" style="' + artBg(h.art) + '"></span>' +
+    '<span class="grow"><b>' + esc(h.name) + '</b> <span class="stars">' + stars(h.starNow) + '</span>' +
+    '<small>Lv ' + h.level + ' · ' + esc(job) + (note ? ' · ' + note : '') + '</small></span>' +
+    '<span class="mk">' + (marker || '') + '</span></button>';
 }
 
 function confirmPurge(app, heroId) {
@@ -356,7 +514,7 @@ function openMemorial(app) {
   openSheet({
     title: '추모비', sub: '떠난 자들의 이름은 지워지지 않습니다.',
     body: G.memorial.length ? '<div class="list">' + G.memorial.slice().reverse().map(function (m) {
-      return '<div class="li"><div class="ic">✝</div><div class="tx"><b>' + esc(m.name) + '</b><small>' + m.star + '성 · ' + esc(m.where || '') + ' · ' + esc(m.cause === 'duel' ? '대기실의 결투' : m.cause === 'purge' ? '처분' : '전장') + '</small></div></div>';
+      return '<div class="li"><div class="ic">✝</div><div class="tx"><b>' + esc(m.name) + '</b><small>' + m.star + '성 · ' + esc(m.where || '') + ' · ' + esc(m.cause === 'duel' ? '대기실의 결투' : m.cause === 'purge' ? '처분' : m.cause === 'synth' ? '합성 재료' : '전장') + '</small></div></div>';
     }).join('') + '</div>' : '<div class="empty-note">아직 이름이 없습니다. 좋은 일입니다.</div>',
     foot: '<button class="btn primary wide" data-x="1">닫기</button>',
     onMount: function (ov) { ov.querySelector('[data-x]').onclick = closeSheet; }

@@ -177,6 +177,8 @@ export function openHero(app, id) {
         '<div class="tiny muted" style="margin-top:4px">Lv ' + h.level + '/' + cap + ' · 적합도 ' + Math.round(st.fit * 100) + '% · 신뢰 ' + h.trust + ' · 공포 ' + h.fear + ' · 투지 ' + h.resolve + ' · 오염 ' + (h.contamination || 0) + '</div>' +
         '<div style="margin-top:4px">' + aptHtml + '</div>' +
         '<div class="help" style="margin-top:3px">특성: ' + (st.traits.length ? st.traits.map(function (x) { return TRAITS[x] ? TRAITS[x].name : x.replace('t_', ''); }).join(', ') : '없음') + ' · 전투 ' + (h.battles || 0) + '회</div>' +
+        ((st.synthBonus && (st.synthBonus.atk || st.synthBonus.def || st.synthBonus.hp))
+          ? '<div class="tiny gold">합성 보정: 공 +' + Math.round(st.synthBonus.atk * 100) + '% · 방 +' + Math.round(st.synthBonus.def * 100) + '% · HP +' + Math.round(st.synthBonus.hp * 100) + '%</div>' : '') +
         '<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-gift="1">가방에서 건네기</button>' +
         '<button class="btn sm" data-promote="1">승급 의식</button>' +
         (h.talentKnown ? '' : '<button class="btn sm" data-ap="1">적성 감정</button>') + '</div>' +

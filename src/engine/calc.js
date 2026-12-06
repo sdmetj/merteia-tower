@@ -66,9 +66,13 @@ export function heroStats(G, h, mods) {
   const cheer = 1 + ((mods && mods.cheer) || 0);
   const law = (mods && mods.law && LAWS[mods.law]) ? LAWS[mods.law] : null;
   const mul = cond * syn * food * cheer;
-  const hp = Math.round(bp * 2.15 * job.hp * mul * (1 + Math.min(0.6, tb.hp)));
-  const atk = Math.round(bp * 0.30 * job.atk * mul * horn.atk * (1 + Math.min(0.6, tb.atk)) * (1 + (gear.atk || 0)));
-  const def = Math.round(bp * 0.16 * job.def * mul * (1 + Math.min(0.6, tb.def)));
+  const sb = h.synthBonus || {};
+  const sAtk = 1 + Math.min(0.30, sb.atk || 0);
+  const sDef = 1 + Math.min(0.30, sb.def || 0);
+  const sHp = 1 + Math.min(0.30, sb.hp || 0);
+  const hp = Math.round(bp * 2.15 * job.hp * mul * (1 + Math.min(0.6, tb.hp)) * sHp);
+  const atk = Math.round(bp * 0.30 * job.atk * mul * horn.atk * (1 + Math.min(0.6, tb.atk)) * (1 + (gear.atk || 0)) * sAtk);
+  const def = Math.round(bp * 0.16 * job.def * mul * (1 + Math.min(0.6, tb.def)) * sDef);
   const mag = (h.hornCut === 'right' || h.horn === 'none') ? 0 : Math.round(bp * 0.28 * job.mag * mul * horn.mag * (1 + Math.min(0.6, tb.mag)) * (1 + (gear.mag || 0)));
   const res = Math.round(bp * 0.14 * job.res * mul * (1 + Math.min(0.6, tb.res)));
   const spd = Math.round((62 + (h.level || 1) * 0.6 + job.spd) * (1 + Math.min(0.4, tb.spd)) * (1 + (gear.spd || 0)) * (h.fatigue >= 80 ? 0.9 : 1));
@@ -84,7 +88,8 @@ export function heroStats(G, h, mods) {
     skills: skills.length ? skills : (JOB_SKILLS[job.id] || []).slice(),
     fit: fit, tau: ai, crit: 0.05 + (tb.crit || 0),
     fatigue: h.fatigue, morale: h.morale, trust: h.trust, fear: h.fear || 0,
-    traits: Object.keys(h.traits || {}), status: h.status, secretAwakened: !!h.secretAwakened
+    traits: Object.keys(h.traits || {}), status: h.status, secretAwakened: !!h.secretAwakened,
+    synthBonus: { atk: sb.atk || 0, def: sb.def || 0, hp: sb.hp || 0 }
   };
 }
 

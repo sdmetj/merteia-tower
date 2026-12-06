@@ -34,7 +34,7 @@ export function createGame(seed, now) {
     map: null,
     visions: [],
     journal: [],
-    stats: { battles: 0, wins: 0, deaths: 0, summons: 0, purges: 0, duels: 0, spars: 0, awakenings: 0, promoted: 0, visionsScreen: 0 },
+    stats: { battles: 0, wins: 0, deaths: 0, summons: 0, purges: 0, duels: 0, spars: 0, awakenings: 0, promoted: 0, visionsScreen: 0, synth: 0, synthBoost: 0, synthCombine: 0 },
     settings: { speed: 1, sfx: true, fx: true, hand: 'right' },
     lastMineAt: 0,
     lastSocialAt: now,
@@ -87,6 +87,35 @@ export function addHero(G, rosterId, now) {
     fatigue: 0, morale: 60, trust: 45, fear: 0, resolve: 20, contamination: 0,
     status: 'alive', condition: { injuryUntil: 0 },
     traits: {}, combatExp: 0, mind: [], rel: {}, battles: 0, sparWins: 0, gear: {},
+    secretAwakened: false, debutAt: now, lastEvent: null
+  };
+  G.heroes[h.id] = h;
+  G.order.push(h.id);
+  return h;
+}
+
+// 합성제단의 조합으로 태어난 영웅. 로스터 def가 없는 새 개체다.
+export function addSynthHero(G, spec, now) {
+  const base = Object.keys(G.heroes).length + 1;
+  let id = 's_' + base;
+  let k = 1;
+  while (G.heroes[id]) { id = 's_' + base + '_' + (k++); }
+  const jobId = spec.job || 'swordsman';
+  const h = {
+    id: id, name: spec.name || '이름 없는 자', star: spec.star, starNow: spec.star,
+    level: 1, exp: 0, potential: 0,
+    talent: spec.talent || 'B', talentKnown: true,
+    apt: Object.assign({ sword: 0, bow: 0, magic: 0, heal: 0, command: 0, craft: 0 }, spec.apt || {}),
+    latentApt: spec.latentApt || null, latentKnown: false,
+    job: { id: jobId, since: now, battles: 0, changed: false },
+    jobHistory: [{ id: jobId, from: now, to: null, why: 'synth' }],
+    skills: (spec.skills || []).slice(0, 3),
+    element: spec.element || 'light', horn: spec.horn || 'pair', hornCut: null, origin: 'synth',
+    persona: (spec.persona || ['calm', 'kind']).slice(), art: spec.art || 'n39', title: spec.title || '제단이 빚은 자', look: null,
+    fatigue: 0, morale: 60, trust: 45, fear: 0, resolve: 20, contamination: 0,
+    status: 'alive', condition: { injuryUntil: 0 },
+    traits: {}, combatExp: 0, mind: [{ kind: 'synth', text: '합성제단의 불꽃에서 태어났습니다.', at: now }], rel: {}, battles: 0, sparWins: 0, gear: {},
+    synthBonus: { atk: 0, def: 0, hp: 0 }, synth: { made: true, from: spec.from || 'synth' },
     secretAwakened: false, debutAt: now, lastEvent: null
   };
   G.heroes[h.id] = h;
@@ -152,7 +181,7 @@ export function removeHero(G, id, cause, at, where) {
   }
   G.progress.cleared = G.progress.cleared || [];
   G.stats.deaths++;
-  log(G, at || G.lastSeenAt, where || '전장', iGa(h.name) + ' 사라졌습니다. ' + (cause === 'duel' ? '대기실의 결투였습니다.' : cause === 'purge' ? '합성제단에 바쳐졌습니다.' : '전장에서 돌아오지 못했습니다.'));
+  log(G, at || G.lastSeenAt, where || '전장', iGa(h.name) + ' 사라졌습니다. ' + (cause === 'duel' ? '대기실의 결투였습니다.' : cause === 'purge' ? '합성제단에 바쳐졌습니다.' : cause === 'synth' ? '합성제단의 재료가 되었습니다.' : '전장에서 돌아오지 못했습니다.'));
   return rec;
 }
 
@@ -177,6 +206,8 @@ export function normalize(G) {
   G.stones = G.stones || [];
   G.visions = G.visions || [];
   G.journal = G.journal || [];
+  G.stats = G.stats || {};
+  if (typeof G.stats.synth !== 'number') G.stats.synth = 0;
   G.parties = G.parties || [{ id: 'p1', name: '제1부대', slots: [], leader: null }];
   for (let i = 0; i < G.parties.length; i++) {
     const p = G.parties[i];
@@ -195,6 +226,7 @@ export function normalize(G) {
     if (!h.traits) h.traits = {};
     if (!h.rel) h.rel = {};
     if (!h.gear) h.gear = {};
+    if (!h.synthBonus) h.synthBonus = { atk: 0, def: 0, hp: 0 };
     if (!h.skills || !h.skills.length) h.skills = (JOB_SKILLS[h.job.id] || []).slice();
     if (h.starNow > 7) h.starNow = 7;
     const cap = STAR_CAP[Math.max(1, h.starNow)];
