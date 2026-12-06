@@ -14,7 +14,7 @@ export function advance(G, to, opts) {
   const lines = [];
   const report = { hours: 0, events: 0, deaths: 0, stones: 0, trains: 0, lines: lines, units: 0 };
   if (to <= from) {
-    lines.push({ kind: 'halt', text: '시계가 뒤로 갔다. 정산하지 않는다.' });
+    lines.push({ kind: 'halt', text: '시계가 뒤로 갔습니다. 정산하지 않습니다.' });
     report.units = 1;
     return { lines: lines, report: report, done: true };
   }
@@ -36,7 +36,7 @@ export function advance(G, to, opts) {
       if (h.status === 'injured' && h.condition && h.condition.injuryUntil && h.condition.injuryUntil <= t) {
         h.status = 'alive';
         h.condition.injuryUntil = 0;
-        lines.push({ kind: 'heal', text: h.name + '의 부상이 나았다.' });
+        lines.push({ kind: 'heal', text: h.name + '의 부상이 나았습니다.' });
       }
       if (h.status === 'alive' && h.level < statCap(h.starNow)) {
         h.exp = (h.exp || 0) + OFFLINE.trainExpPerHour;
@@ -54,7 +54,7 @@ export function advance(G, to, opts) {
         const st = makeStone(G, { kind: 'guide', floor: Math.max(1, G.progress.bestFloor || 1), title: '부재중 채굴 기록', tags: ['채굴'], insightBase: 1, at: t, auto: true });
         G.stones.push(st);
         report.stones++;
-        lines.push({ kind: 'stone', text: '광산에서 재생석 1개가 나왔다.' });
+        lines.push({ kind: 'stone', text: '광산에서 재생석 1개가 나왔습니다.' });
       }
     }
     // 사회 — 시간당 40% (서브마스터가 있으면 30% 감소)
@@ -82,6 +82,6 @@ export function advance(G, to, opts) {
   report.units = report.hours;
   report.fear = G.sanctum.fear;
   report.effects = fearEffects(G);
-  if (hours > 0) log(G, to, '성역', hours + '시간이 흘렀다. ' + (lines.length ? lines[0].text : '조용했다.'));
+  if (hours > 0) log(G, to, '성역', hours + '시간이 흘렀습니다. ' + (lines.length ? lines[0].text : '조용했습니다.'));
   return { lines: lines, report: report, done: true };
 }

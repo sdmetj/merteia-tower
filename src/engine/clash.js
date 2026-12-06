@@ -57,7 +57,7 @@ export function createClash(setup) {
     mode: setup.mode || 'map', patrolId: setup.patrolId || null,
     reasonText: '', pending: [], cooldown: 0
   };
-  B.log.push({ t: 0, kind: 'start', text: allies.length + '명 대 ' + enemies.length + '명. ' + (setup.brief || '전열이 막고 후열이 쏜다.') });
+  B.log.push({ t: 0, kind: 'start', text: allies.length + '명 대 ' + enemies.length + '명. ' + (setup.brief || '전열이 막고 후열이 쏩니다.') });
   return B;
 }
 
@@ -218,7 +218,7 @@ function applyDamage(B, u, t, dmg, skill, events, tStart) {
       const moved = Math.round(final * 0.3);
       final -= moved;
       guardian.hp -= moved;
-      events.push({ t: tStart, kind: 'note', text: iGa(guardian.name) + ' ' + t.name + '의 앞을 막아 30%를 대신 맞았다.' });
+      events.push({ t: tStart, kind: 'note', text: iGa(guardian.name) + ' ' + t.name + '의 앞을 막아 30%를 대신 맞았습니다.' });
       if (guardian.hp <= 0) downUnit(B, guardian, events, tStart);
       guardian.ppUsed.cover = 1;
     }
@@ -247,14 +247,14 @@ function downUnit(B, u, events, t) {
   u.hp = 0;
   u.alive = false;
   u.downed = true;
-  events.push({ t: t, kind: 'down', actorId: u.uid, name: u.name, side: u.side, text: iGa(u.name) + ' 쓰러졌다.' });
+  events.push({ t: t, kind: 'down', actorId: u.uid, name: u.name, side: u.side, text: iGa(u.name) + ' 쓰러졌습니다.' });
   // 성직자 소생 PP
   const cleric = u.side === 'ally' ? B.allies.filter(function (a) { return a.alive && !a.retreated && a.ppKind === 'pp_revive' && !a.ppUsed.revive; })[0] : null;
   if (cleric) {
     cleric.ppUsed.revive = 1;
     setTimeoutNoop();
     u.alive = true; u.downed = false; u.hp = Math.round(u.maxHp * 0.25);
-    events.push({ t: t + 0.1, kind: 'note', text: cleric.name + '의 소생 — ' + iGa(u.name) + ' 다시 일어섰다.' });
+    events.push({ t: t + 0.1, kind: 'note', text: cleric.name + '의 소생 — ' + iGa(u.name) + ' 다시 일어섰습니다.' });
   }
 }
 
@@ -270,7 +270,7 @@ function tryRetreat(B, u, events, t) {
   if (rng(B.seed, 'retreat' + B.round + u.uid)() < p) {
     u.retreated = true;
     u.alive = true;
-    events.push({ t: t + 0.1, kind: 'retreat', actorId: u.uid, name: u.name, text: iGa(u.name) + ' 견디지 못하고 전열에서 물러났다. — 사망 없음' });
+    events.push({ t: t + 0.1, kind: 'retreat', actorId: u.uid, name: u.name, text: iGa(u.name) + ' 견디지 못하고 전열에서 물러났습니다. 사망은 없습니다.' });
   }
 }
 
@@ -334,7 +334,7 @@ function executeSkill(B, u, picked, events, t) {
     if (targets.length) {
       const tg = targets[0];
       tg.alive = true; tg.downed = false; tg.hp = Math.round(tg.maxHp * sk.coef);
-      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: tg.hp, skill: label, hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side, text: iGa(tg.name) + ' 다시 일어섰다.' });
+      events.push({ t: t, kind: 'heal', actorId: u.uid, targetId: tg.uid, actor: u.name, target: tg.name, heal: tg.hp, skill: label, hpAfter: tg.hp, maxHp: tg.maxHp, side: tg.side, text: iGa(tg.name) + ' 다시 일어섰습니다.' });
     }
     return;
   }
@@ -345,7 +345,7 @@ function executeSkill(B, u, picked, events, t) {
     return;
   }
   if (sk && sk.kind === 'taunt') {
-    events.push({ t: t, kind: 'buff', text: '적의 시선이 ' + u.name + '에게 묶였다.' });
+    events.push({ t: t, kind: 'buff', text: '적의 시선이 ' + u.name + '에게 묶였습니다.' });
     return;
   }
   for (let i = 0; i < targets.length; i++) {
@@ -370,7 +370,7 @@ export function stepClash(B) {
   const events = [];
   B.round++;
   if (B.round > B.maxRounds) {
-    finish(B, false, '전투가 길어졌다. 부대가 후퇴한다.');
+    finish(B, false, '전투가 길어졌습니다. 부대가 후퇴합니다.');
     return [{ t: B.round, kind: 'end', result: { win: false, text: B.reasonText } }];
   }
   // 라운드 시작: AP 회복, 독
@@ -424,8 +424,8 @@ export function stepClash(B) {
   // 승패
   const allyLeft = living(B.allies, null).length;
   const enemyLeft = living(B.enemies, null).length;
-  if (!enemyLeft) { finish(B, true, '적 부대가 무너졌다.'); events.push({ t: t + 1, kind: 'end', result: { win: true, text: B.reasonText } }); }
-  else if (!allyLeft) { finish(B, false, '부대가 전멸했다.'); events.push({ t: t + 1, kind: 'end', result: { win: false, text: B.reasonText } }); }
+  if (!enemyLeft) { finish(B, true, '적 부대를 무너뜨렸습니다.'); events.push({ t: t + 1, kind: 'end', result: { win: true, text: B.reasonText } }); }
+  else if (!allyLeft) { finish(B, false, '부대가 전멸했습니다.'); events.push({ t: t + 1, kind: 'end', result: { win: false, text: B.reasonText } }); }
   return events;
 }
 
@@ -460,7 +460,7 @@ export function resolveClash(B, regime, law) {
     }
     out.allies.push(rec);
   }
-  out.text = out.deaths.length ? iGa(out.deaths[0].name) + ' 돌아오지 못했다.' : out.injuries.length ? '부상자는 있지만 모두 살아 돌아왔다.' : '전원 무사하다.';
+  out.text = out.deaths.length ? iGa(out.deaths[0].name) + ' 돌아오지 못했습니다.' : out.injuries.length ? '부상자는 있지만 모두 살아 돌아왔습니다.' : '전원 무사합니다.';
   return out;
 }
 
@@ -483,11 +483,11 @@ export function intervene(B, kind) {
       const a = B.allies[i];
       if (a.retreated) { a.retreated = false; a.hp = Math.max(1, Math.round(a.maxHp * 0.15)); }
     }
-    return { text: '집결 — 물러난 자들이 다시 섰다', kind: 'buff' };
+    return { text: '집결 — 물러난 자들이 다시 섰습니다', kind: 'buff' };
   }
   if (kind === 'retreat') {
-    B.done = true; B.win = false; B.retreatOrder = true; B.reasonText = '마스터가 부대를 불러들였다.';
-    return { text: '강제 후퇴 — 사망 없이 이탈', kind: 'retreat' };
+    B.done = true; B.win = false; B.retreatOrder = true; B.reasonText = '마스터가 부대를 불러들였습니다.';
+    return { text: '강제 후퇴 — 사망 없이 이탈합니다', kind: 'retreat' };
   }
   return null;
 }

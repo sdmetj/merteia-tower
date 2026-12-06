@@ -93,7 +93,6 @@ export function drawHub(ctx, W, H, G, t) {
   // 건물 — y 순 정렬 (뒤쪽부터)
   const list = FACILITIES.filter(function (f) {
     if (f.id === 'submaster' && G.sanctum.lv < 5) return false;
-    if (f.id === 'altar' && G.sanctum.lv < 6) return false;
     if (f.id === 'mine' && G.sanctum.lv < 2) return false;
     return true;
   }).map(function (f) { return { f: f, p: pos(G, f) }; });

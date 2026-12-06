@@ -17,7 +17,7 @@ export function createGame(seed, now) {
     sanctum: {
       name: '잿빛 성역', lv: 3, fear: 0, regime: 'balanced', screening: 'selective',
       submaster: null, law: null, rulings: [], factions: [], purgeCount: 0,
-      mourningUntil: 0, rumor: '성역이 조용하다. 아직 아무 일도 일어나지 않았다.',
+      mourningUntil: 0, rumor: '성역이 조용합니다. 아직 아무 일도 일어나지 않았습니다.',
       layout: {}, clears: 0
     },
     wallet: { gold: 720, frag: 240 },
@@ -51,7 +51,7 @@ export function createGame(seed, now) {
   ]);
   G.parties[0].leader = 'h_001';
   G.stones.push(makeStone(G, { kind: 'guide', floor: 1, title: '잿빛 입구 — 첫 기록', tags: ['전열', '기본'], insightBase: 1, auto: false }));
-  log(G, now, '성역', '영웅 넷이 문 앞에 섰다. 이름도, 쓸모도 아직 모른다.');
+  log(G, now, '성역', '영웅 넷이 문 앞에 섰습니다. 이름도, 쓸모도 아직 모릅니다.');
   return G;
 }
 
@@ -152,7 +152,7 @@ export function removeHero(G, id, cause, at, where) {
   }
   G.progress.cleared = G.progress.cleared || [];
   G.stats.deaths++;
-  log(G, at || G.lastSeenAt, where || '전장', iGa(h.name) + ' 사라졌다. ' + (cause === 'duel' ? '대기실의 결투였다.' : cause === 'purge' ? '합성제단에 바쳐졌다.' : '전장에서 돌아오지 못했다.'));
+  log(G, at || G.lastSeenAt, where || '전장', iGa(h.name) + ' 사라졌습니다. ' + (cause === 'duel' ? '대기실의 결투였습니다.' : cause === 'purge' ? '합성제단에 바쳐졌습니다.' : '전장에서 돌아오지 못했습니다.'));
   return rec;
 }
 
@@ -227,6 +227,6 @@ export function starterSwap(G, id) {
     if (p.leader === 'h_001') p.leader = 'h_002';
   }
   G.master.starterChosen = true;
-  log(G, G.lastSeenAt, '소환진', '라나가 문을 넘었다. 값을 매기는 자의 첫 발소리.');
+  log(G, G.lastSeenAt, '소환진', '라나가 문을 넘었습니다. 값을 매기는 자의 첫 발소리입니다.');
   return true;
 }

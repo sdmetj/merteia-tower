@@ -14,7 +14,7 @@ export function renderVisions(app, root) {
   scr.className = 'screen paged';
   scr.innerHTML =
     '<div class="row between"><div><h1 style="font-size:15px">기록의 방 · 재생석</h1>' +
-      '<div class="tiny muted">본 것이 싸움을 바꾼다. 같은 기록도 적성에 따라 교재가 되거나 재난이 된다.</div></div>' +
+      '<div class="tiny muted">본 것이 싸움을 바꿉니다. 같은 기록도 누구에게 보여주느냐에 따라 약이 되기도, 독이 되기도 합니다.</div></div>' +
       '<span class="pill">보관 ' + G.stones.length + '/' + VISION.cap + '</span></div>' +
     '<div class="row" style="margin:6px 0;flex-wrap:wrap"><span class="tiny muted">상영 기조</span>' + Object.keys(SCREENING).map(function (k) {
       return '<button class="pill' + (G.sanctum.screening === k ? ' on' : '') + '" data-pol="' + k + '">' + SCREENING[k].name + '</button>';
@@ -27,9 +27,9 @@ export function renderVisions(app, root) {
           '<div class="t">' + esc(s.title) + '</div>' +
           '<div class="g">' + (s.tags || []).slice(0, 3).map(function (t) { return '#' + t; }).join(' ') + (s.deaths && s.deaths.length ? ' · 사망 ' + s.deaths.length : '') + '</div>' +
           '</button>';
-      }).join('') : '<div class="empty-note">재생석이 없다. 광산을 캐거나 층을 클리어하자.</div>') + '</div>' +
-      '<div class="help" style="margin-top:6px">자동 상영: 사망이 나온 유품석·첫 클리어 공략석이 기조에 따라 재생된다. 팝업은 없다 — 일지에 한 줄만 남는다.</div></div>' +
-      '<div>' + (sel ? detail(app, sel) : '<div class="empty-note">재생석을 고르라.</div>') + '</div>' +
+      }).join('') : '<div class="empty-note">재생석이 없습니다. 광산을 캐거나 층을 클리어해 보세요.</div>') + '</div>' +
+      '<div class="help" style="margin-top:6px">자동 상영: 사망이 나온 유품석과 첫 클리어 공략석이 기조에 따라 재생됩니다. 팝업 없이 일지에 한 줄만 남습니다.</div></div>' +
+      '<div>' + (sel ? detail(app, sel) : '<div class="empty-note">재생석을 골라 주세요.</div>') + '</div>' +
     '</div>';
   root.appendChild(scr);
   scr.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { app.visionSel = b.getAttribute('data-v'); app.refresh(); }; });
@@ -40,12 +40,12 @@ export function renderVisions(app, root) {
   if (del) del.onclick = function () {
     const s = sel;
     if (!s) return;
-    if (!confirm('이 재생석을 폐기할까? 되돌릴 수 없다.')) return;
+    if (!confirm('이 재생석을 폐기할까요? 되돌릴 수 없습니다.')) return;
     G.stones = G.stones.filter(function (x) { return x.id !== s.id; });
-    G.journal.unshift({ at: G.lastSeenAt, where: '기록의 방', text: '「' + s.title + '」 폐기. 한 줄만 남는다.' });
+    G.journal.unshift({ at: G.lastSeenAt, where: '기록의 방', text: '「' + s.title + '」 폐기. 한 줄만 남았습니다.' });
     app.visionSel = null;
     app.refresh();
-    toast('폐기했다. 되돌릴 수 없다.');
+    toast('폐기했습니다. 되돌릴 수 없습니다.');
   };
 }
 
@@ -70,7 +70,7 @@ export function openStoneTarget(app, stoneId) {
   const stone = G.stones.filter(function (s) { return s.id === stoneId; })[0];
   if (!stone) return;
   const list = G.order.map(function (id) { return G.heroes[id]; }).filter(function (h) { return h && h.status !== 'dead'; });
-  const body = '<div class="help">재생석을 건넬 영웅을 고르라. 보는 순간 소모된다.</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:6px">' +
+  const body = '<div class="help">재생석을 보여줄 영웅을 골라 주세요. 보는 순간 사라집니다.</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:6px">' +
     list.map(function (h) {
       const st = heroStats(G, h, {});
       const job = JOBS[h.job.id];

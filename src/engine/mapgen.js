@@ -132,18 +132,18 @@ export function generateMap(G, floorDef) {
     nodes: nodes, edges: edges, start: start.id, goal: goal.id,
     patrols: patrols, time: 0, timeLimit: floorDef.timeLimit || 200,
     done: false, result: null, log: [], tick: 0, speed: 1,
-    squad: { node: start.id, from: start.id, to: null, prog: 0, path: [], goal: goal.id, hp: 1, moving: false, hidden: false },
+    squad: { node: start.id, from: start.id, to: null, prog: 0, path: [], goal: goal.id, hp: 1, moving: false, hidden: false, trail: [start.id] },
     objectives: { main: main, bonus: { kind: 'recon', need: 2, have: 0 } },
     insight: 0, visionMarks: 0, startedAt: G.lastSeenAt, npc: quest === 'escort' ? { hp: 280, maxHp: 280, at: start.id } : null,
-    lastEvent: '부대가 성역의 문을 나섰다.'
+    lastEvent: '부대가 성역의 문을 나섰습니다.'
   };
-  // 영상석 학습: 순찰 경로가 지도에 표시된다.
+  // 재생석 학습: 순찰 경로가 지도에 표시된다.
   const best = bestInsight(G, floorDef.floor);
   if (best >= 2) {
     map.insight = best;
     for (let i = 0; i < patrols.length; i++) patrols[i].spotted = true;
     map.visionMarks = 1;
-    map.log.push({ t: 0, kind: 'note', text: '영상석의 기억이 지도에 겹친다 — 순찰 경로가 보인다.' });
+    map.log.push({ t: 0, kind: 'note', text: '재생석의 기억이 지도에 겹쳐집니다. 순찰 경로가 보입니다.' });
   }
   start.visited = true;
   return map;
@@ -232,7 +232,10 @@ export function mapTick(G, dt) {
       squad.to = null;
       squad.prog = 0;
       dest.visited = true;
-      events.push({ kind: 'move', node: dest.id, text: '부대가 ' + terrainLabel(dest) + '에 도착했다.' });
+      if (!squad.trail) squad.trail = [squad.node];
+      squad.trail.push(dest.id);
+      if (squad.trail.length > 14) squad.trail.shift();
+      events.push({ kind: 'move', node: dest.id, text: '부대가 ' + terrainLabel(dest) + '에 도착했습니다.' });
       arrive(G, map, dest, events);
       if (squad.path.length) {
         const next = squad.path.shift();
@@ -301,19 +304,19 @@ export function mapTick(G, dt) {
 
   // 지형 효과
   if (node && node.terrain === 'mist' && map.tick % 5 === 0) {
-    events.push({ kind: 'mist', text: '독안개가 부대를 갉아먹는다.' });
+    events.push({ kind: 'mist', text: '독안개가 부대를 갉아먹고 있습니다.' });
   }
   if (node && node.type === 'shrine' && !node.done) {
     node.done = true;
-    events.push({ kind: 'shrine', text: '성소의 빛이 상처를 덮는다.' });
+    events.push({ kind: 'shrine', text: '성소의 빛이 부대의 상처를 감쌌습니다.' });
   }
   if (node && node.type === 'trap' && !node.done) {
     node.done = true;
-    events.push({ kind: 'trap', text: '함정이 터졌다. 부대가 잠시 멈춘다.' });
+    events.push({ kind: 'trap', text: '숨겨진 함정이 터졌습니다. 부대가 잠시 멈춥니다.' });
   }
   if (node && node.type === 'supply' && !node.done) {
     node.done = true;
-    events.push({ kind: 'supply', text: '보급 상자를 찾았다. 마력 +10.' });
+    events.push({ kind: 'supply', text: '보급 상자를 발견했습니다. 마력 +10.' });
   }
 
   // 거점 유지
@@ -336,19 +339,20 @@ export function mapTick(G, dt) {
   // 시간 초과
   if (!map.done && map.time > map.timeLimit) {
     map.done = true;
-    map.result = { win: false, reason: 'timeout', text: '시간이 다됐다. 부대가 후퇴한다.' };
+    map.result = { win: false, reason: 'timeout', text: '제한 시간이 끝났습니다. 부대가 후퇴합니다.' };
     events.push({ kind: 'end', result: map.result });
   }
   return events;
 }
 
 function terrainLabel(n) {
-  const t = TERRAIN[n.terrain] || TERRAIN.plain;
-  return t.name + ' 노드';
+  const t = TERRAIN[(n && n.terrain) || 'plain'] || TERRAIN.plain;
+  return t.place || t.name;
 }
 
 function startMove(map, toId) {
   const squad = map.squad;
+  squad.from = squad.node;
   squad.to = toId;
   squad.moving = true;
   squad.prog = 0;
@@ -358,11 +362,11 @@ function arrive(G, map, node, events) {
   if (node.type === 'recon' && !node.done) {
     node.done = true;
     map.objectives.main.have = map.nodes.filter(function (n) { return n.type === 'recon' && n.done; }).length;
-    events.push({ kind: 'recon', text: '조사 지점을 확인했다. (' + map.objectives.main.have + '/' + map.objectives.main.need + ')' });
+    events.push({ kind: 'recon', text: '조사 지점을 확인했습니다. (' + map.objectives.main.have + '/' + map.objectives.main.need + ')' });
   }
   if (node.type === 'goal' && map.quest === 'retrieve' && !map.relic) {
     map.relic = true;
-    events.push({ kind: 'relic', text: '유물을 회수했다. 시작 지점으로 돌아가라.' });
+    events.push({ kind: 'relic', text: '유물을 회수했습니다. 출발 지점으로 돌아가세요.' });
     map.squad.goal = map.start;
   }
   if (node.type === 'goal' && map.quest === 'escort') {
@@ -428,7 +432,7 @@ function chooseGoal(G, map, events) {
   if (path.length) {
     squad.path = path;
     squad.goal = goal;
-    events.push({ kind: 'plan', text: '부대장이 ' + terrainLabel(nodeById(map, goal)) + ' 방향을 골랐다.' });
+    events.push({ kind: 'plan', text: '부대가 ' + terrainLabel(nodeById(map, goal)) + ' 쪽으로 방향을 잡았습니다.' });
   }
 }
 
@@ -439,19 +443,19 @@ export function checkObjectives(G, map, events) {
     o.have = map.patrols.filter(function (p) { return !p.alive; }).length;
     if (o.have >= o.need) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '적 부대를 모두 베었다. 층이 열린다.' };
+      map.result = { win: true, reason: 'clear', text: '적 부대를 모두 쓰러뜨렸습니다. 다음 층이 열립니다.' };
       events.push({ kind: 'end', result: map.result });
     }
   } else if (map.quest === 'capture') {
     if (o.have >= o.need) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '거점 둘을 장악했다.' };
+      map.result = { win: true, reason: 'clear', text: '거점 두 곳을 모두 장악했습니다.' };
       events.push({ kind: 'end', result: map.result });
     }
   } else if (map.quest === 'recon') {
     if (o.have >= o.need && map.squad.node === map.start) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '조사 지점을 모두 확인하고 돌아왔다.' };
+      map.result = { win: true, reason: 'clear', text: '조사 지점을 모두 확인하고 돌아왔습니다.' };
       events.push({ kind: 'end', result: map.result });
     } else if (o.have >= o.need) {
       map.squad.goal = map.start;
@@ -463,19 +467,19 @@ export function checkObjectives(G, map, events) {
   } else if (map.quest === 'survive') {
     if (o.have >= o.need) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '버텼다. 문이 열린다.' };
+      map.result = { win: true, reason: 'clear', text: '버텨냈습니다. 문이 열립니다.' };
       events.push({ kind: 'end', result: map.result });
     }
   } else if (map.quest === 'retrieve') {
     if (map.relic && map.squad.node === map.start && !map.squad.moving) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '유물을 가지고 돌아왔다.' };
+      map.result = { win: true, reason: 'clear', text: '유물을 가지고 돌아왔습니다.' };
       events.push({ kind: 'end', result: map.result });
     }
   } else if (map.quest === 'escort') {
     if (map.objectives.main.have >= 1 && map.squad.node === map.goal && !map.squad.moving) {
       map.done = true;
-      map.result = { win: true, reason: 'clear', text: '사절이 문 앞에 섰다.' };
+      map.result = { win: true, reason: 'clear', text: '사절이 목표 지점에 도착했습니다.' };
       events.push({ kind: 'end', result: map.result });
     }
   }

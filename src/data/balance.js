@@ -64,37 +64,37 @@ export const INJURY_DAYS = 3;
 // 마력(개입 자원)
 export const INTERFERENCE = {
   max: 100, start: 100, regenPerMin: 6,
-  supply: { id: 'supply', name: '응급 보급', cost: 25, uses: 2, desc: '대상 1명 HP 25% 회복' },
-  cheer: { id: 'cheer', name: '사기 진작', cost: 20, uses: 2, desc: '부대 공격 +15%, 10초' },
-  rally: { id: 'rally', name: '집결', cost: 15, uses: 3, desc: '도망자·후열을 전열로 복귀' },
-  retreat: { id: 'retreat', name: '강제 후퇴', cost: 30, uses: 1, desc: '부대 이탈, 사망 없음' },
-  reroute: { id: 'reroute', name: '경로 변경', cost: 10, uses: 3, desc: '맵에서 지정 노드로 재경로' },
-  priority: { id: 'priority', name: '목표 변경', cost: 15, uses: 2, desc: '주/보조 목표 우선순위 전환' }
+  supply: { id: 'supply', name: '응급 보급', cost: 25, uses: 2, desc: '대상 1명의 HP를 25% 회복합니다' },
+  cheer: { id: 'cheer', name: '사기 진작', cost: 20, uses: 2, desc: '10초 동안 부대 공격 +15%' },
+  rally: { id: 'rally', name: '집결', cost: 15, uses: 3, desc: '물러난 영웅과 후열을 전열로 되돌립니다' },
+  retreat: { id: 'retreat', name: '강제 후퇴', cost: 30, uses: 1, desc: '부대를 불러들입니다. 사망은 없습니다' },
+  reroute: { id: 'reroute', name: '경로 변경', cost: 10, uses: 3, desc: '지도에서 고른 지점으로 경로를 바꿉니다' },
+  priority: { id: 'priority', name: '목표 변경', cost: 15, uses: 2, desc: '주 목표와 보조 목표의 우선순위를 바꿉니다' }
 };
 
 // 상영 기조
 export const SCREENING = {
-  full: { id: 'full', name: '전면 상영', desc: '전원에게 보여준다. 학습 최대, 공포·불만 최대.', learn: 1, fear: 14, care: -7, fairness: 0 },
-  selective: { id: 'selective', name: '선별 상영', desc: '적성·직책이 맞는 자만. 권장 기본.', learn: 1, fear: 9, care: -3, fairness: -4 },
-  restrained: { id: 'restrained', name: '절제 상영', desc: '공포가 높은 자·신참은 제외. 학습 −30%.', learn: 0.7, fear: 4, care: 2, fairness: 0 },
-  archive: { id: 'archive', name: '보관 전용', desc: '자동 상영 없음. 마스터가 직접 꺼낸다.', learn: 0, fear: 0, care: 0, fairness: 0 }
+  full: { id: 'full', name: '전면 상영', desc: '전원에게 보여줍니다. 학습 효과는 크지만 공포와 불만도 함께 커집니다.', learn: 1, fear: 14, care: -7, fairness: 0 },
+  selective: { id: 'selective', name: '선별 상영', desc: '적성과 직책이 맞는 자에게만 보여줍니다. 권장 기본값.', learn: 1, fear: 9, care: -3, fairness: -4 },
+  restrained: { id: 'restrained', name: '절제 상영', desc: '공포가 높은 자와 신참은 빼고 보여줍니다. 학습 −30%.', learn: 0.7, fear: 4, care: 2, fairness: 0 },
+  archive: { id: 'archive', name: '보관 전용', desc: '자동 상영은 없습니다. 마스터가 직접 꺼냅니다.', learn: 0, fear: 0, care: 0, fairness: 0 }
 };
 
 export const QUEST_NAME = {
   exterminate: '섬멸', capture: '거점 점령', escort: '호위', recon: '정찰', survive: '생존', retrieve: '회수'
 };
 export const TERRAIN = {
-  plain: { id: 'plain', name: '평지', move: 1.0, desc: '특별한 효과 없음' },
-  canal: { id: 'canal', name: '수로', move: 1.4, desc: '이동 −30% · 마법 피해 +10%' },
-  highland: { id: 'highland', name: '고지', move: 1.2, desc: '원거리 사거리 +1' },
-  narrow: { id: 'narrow', name: '좁은 길', move: 1.1, desc: '한 부대만 교전' },
-  mist: { id: 'mist', name: '독안개', move: 1.15, desc: '10초마다 HP −2%' },
-  ruin: { id: 'ruin', name: '폐허', move: 1.05, desc: '은신 가능 · 기습 +15%' },
-  shrine: { id: 'shrine', name: '성소', move: 1.0, desc: '1회 HP 30% 회복' }
+  plain: { id: 'plain', name: '평지', place: '초원', move: 1.0, desc: '특별한 효과가 없습니다' },
+  canal: { id: 'canal', name: '수로', place: '물길', move: 1.4, desc: '이동 −30% · 마법 피해 +10%' },
+  highland: { id: 'highland', name: '고지', place: '언덕', move: 1.2, desc: '원거리 사거리 +1' },
+  narrow: { id: 'narrow', name: '좁은 길', place: '좁은 갈림길', move: 1.1, desc: '한 부대만 교전' },
+  mist: { id: 'mist', name: '독안개', place: '안개 지대', move: 1.15, desc: '10초마다 HP −2%' },
+  ruin: { id: 'ruin', name: '폐허', place: '무너진 폐허', move: 1.05, desc: '은신 가능 · 기습 +15%' },
+  shrine: { id: 'shrine', name: '성소', place: '성소', move: 1.0, desc: '1회 HP 30% 회복' }
 };
 export const NODE_NAME = {
-  start: '시작', goal: '목표', enemy: '적 부대', capture: '거점', supply: '보급',
-  trap: '함정', hide: '은신처', ruin: '폐허', shrine: '성소', recon: '조사 지점'
+  start: '출발', goal: '목표', patrol: '적 순찰', capture: '거점', supply: '보급',
+  trap: '위험', hide: '은신처', ruin: '폐허', shrine: '성소', recon: '조사 지점'
 };
 
 // 사회·정치
@@ -146,4 +146,4 @@ export const ECONOMY = {
 };
 
 // 버전
-export const BUILD = 'v4.0.0';
+export const BUILD = 'v4.1.0';

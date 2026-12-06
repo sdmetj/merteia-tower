@@ -17,15 +17,14 @@ export function renderMap(app, root) {
         '<span class="timer" id="mtimer">0:00</span><span class="tiny muted" id="mspeed">1×</span>' +
         '<span class="grow"></span><span class="tiny muted" id="mif">마력 ' + Math.round(G.master.interference) + '</span></div>' +
       '<div class="mbot">' +
-        '<button class="btn sm" data-m="route">경로</button>' +
-        '<button class="btn sm" data-m="priority">목표</button>' +
+        '<button class="btn sm" data-m="route" title="이동할 지점을 직접 지정">경로</button>' +
+        '<button class="btn sm" data-m="priority" title="주 목표와 보조 목표를 바꿈">목표</button>' +
         '<button class="btn sm" data-m="speed">2×</button>' +
         '<button class="btn sm danger" data-m="retreat">후퇴</button>' +
         '<span class="grow"></span>' +
         '<span class="tiny muted" id="mhp">부대 ' + partyHp(G) + '</span>' +
       '</div>' +
       '<div class="evt" id="mevt">' + esc(map.lastEvent || '') + '</div>' +
-      '<div class="legend">◆ 목표 · ▲ 거점 · ◈ 조사 · ＋ 보급 · ✧ 성소<br>● 부대 · ◆ 순찰(빨강)</div>' +
     '</div>';
   root.appendChild(scr);
   const canvas = scr.querySelector('#mapcanvas');
@@ -56,7 +55,7 @@ export function renderMap(app, root) {
       if (m === 'route') {
         routeMode = !routeMode;
         b.classList.toggle('on', routeMode);
-        toast(routeMode ? '지도에서 목표 노드를 누르라.' : '경로 지정 취소');
+        toast(routeMode ? '지도에서 이동할 지점을 눌러 주세요.' : '경로 지정을 취소했습니다.');
       } else if (m === 'priority') {
         app.act({ type: 'INTERVENE', kind: 'priority' });
       } else if (m === 'speed') {
@@ -65,15 +64,21 @@ export function renderMap(app, root) {
         app.act({ type: 'SPEED', speed: sp });
         b.textContent = sp === 2 ? '1×' : '2×';
       } else if (m === 'retreat') {
-        if (confirm('부대를 불러들일까? 사망은 없지만 보상이 줄어든다.')) app.act({ type: 'MAP_RETREAT' });
+        if (confirm('부대를 불러들일까요? 사망은 없지만 보상이 줄어듭니다.')) app.act({ type: 'MAP_RETREAT' });
       }
     };
   });
-  canvas.addEventListener('click', function (e) {
+  // 지도 위 아무 곳이나 눌러도 거점을 집을 수 있게 — UI 레이어가 캔버스를 덮고 있어도 동작한다.
+  scr.addEventListener('click', function (e) {
     if (!routeMode) return;
+    if (e.target.closest('[data-m]')) return;
     const r = canvas.getBoundingClientRect();
     const n = nodeAt(map, e.clientX - r.left, e.clientY - r.top, W, H);
-    if (n) { app.act({ type: 'INTERVENE', kind: 'reroute', node: n.id }); routeMode = false; }
+    if (!n) return;
+    routeMode = false;
+    const rb = scr.querySelector('[data-m="route"]');
+    if (rb) rb.classList.remove('on');
+    app.act({ type: 'INTERVENE', kind: 'reroute', node: n.id });
   });
   scr.querySelectorAll('[data-m="speed"]').forEach(function (b) { b.textContent = G.settings.speed === 2 ? '1×' : '2×'; });
 
@@ -123,7 +128,7 @@ export function openClash(app, patrolId) {
   const G = app.G;
   const setup = clashSetup(G, patrolId, {});
   if (!setup || !setup.allies.length) {
-    toast('출격 가능한 영웅이 없다.', true);
+    toast('출격할 수 있는 영웅이 없습니다.', true);
     G.map.pending = null;
     return;
   }
@@ -163,13 +168,13 @@ export function openClash(app, patrolId) {
   renderSide(scr.querySelector('#cally'), B.allies, els, 'ally');
   renderSide(scr.querySelector('#cenemy'), B.enemies, els, 'enemy');
   renderInit(scr, B);
-  addFeed(scr, '교전 시작 — ' + B.allies.length + ' 대 ' + B.enemies.length, 'sys');
+  addFeed(scr, '교전 시작 · ' + B.allies.length + ' 대 ' + B.enemies.length, 'sys');
 
   scr.querySelectorAll('[data-ci]').forEach(function (b) {
     b.onclick = function () {
       const kind = b.getAttribute('data-ci');
       const cost = { supply: 25, cheer: 20, rally: 15, retreat: 30 }[kind];
-      if ((G.master.interference || 0) < cost) { toast('마력이 부족하다.', true); return; }
+      if ((G.master.interference || 0) < cost) { toast('마력이 부족합니다.', true); return; }
       const r = intervene(B, kind);
       if (!r) return;
       G.master.interference -= cost;
@@ -404,7 +409,7 @@ function battleNotes(B) {
       if (e.kind === 'act' && e.side === 'ally' && e.note && notes.indexOf(e.actor + ': "' + e.note + '"') < 0) notes.push(e.actor + ': "' + e.note + '"');
     }
   }
-  return notes.slice(-2).join(' · ') || '부대장의 판단이 기록에 남았다.';
+  return notes.slice(-2).join(' · ') || '부대장의 판단이 기록에 남았습니다.';
 }
 
 function endClash(app, B, patrolId, scr) {
@@ -417,16 +422,16 @@ function endClash(app, B, patrolId, scr) {
   const hud = document.getElementById('hud');
   if (dock) dock.style.display = '';
   if (hud) hud.style.display = '';
-  const lines = res.win ? '적 부대가 무너졌다.' : '부대가 밀렸다.';
+  const lines = res.win ? '적 부대 격파' : '부대 후퇴';
   const body = '<div class="card ' + (res.win ? 'gold' : 'danger') + '"><div style="font-size:15px;font-weight:800;line-height:1.4">' + esc(res.text) + '</div>' +
     '<div class="small muted" style="margin-top:4px">' + esc(lines) + ' · ' + B.round + '라운드</div>' +
     (res.deaths.length ? '<div class="small danger" style="margin-top:5px">사망: ' + res.deaths.map(function (d) { return d.name; }).join(', ') + '</div>' : '') +
     (res.injuries.length ? '<div class="small" style="margin-top:3px">부상: ' + res.injuries.map(function (d) { return d.name; }).join(', ') + '</div>' : '') +
     '<div class="tiny muted" style="margin-top:5px">' + battleNotes(B) + '</div></div>';
   openSheet({
-    title: res.win ? '교전 승리' : '교전 패배', sub: res.win ? '부대가 다시 걷는다' : '숨을 고르고 물러난다',
+    title: res.win ? '교전 승리' : '교전 패배', sub: res.win ? '지도 공략을 이어갑니다' : '숨을 고르고 물러납니다',
     body: body, locked: true,
-    foot: '<button class="btn primary wide" data-x="1">지도로</button>',
+    foot: '<button class="btn primary wide" data-x="1">지도로 돌아가기</button>',
     onMount: function (ov) {
       ov.querySelector('[data-x]').onclick = function () {
         closeSheet();

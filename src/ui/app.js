@@ -37,11 +37,11 @@ export function createApp(G, opts) {
       const p = e.payload || {};
       if (e.kind === 'toast') toast(p.text || '', p.bad);
       else if (e.kind === 'summon:done') showSummonResult(app, p);
-      else if (e.kind === 'summon:fail') toast('뫼비우스 파편이 부족하다.', true);
+      else if (e.kind === 'summon:fail') toast('뫼비우스 파편이 부족합니다.', true);
       else if (e.kind === 'terchen:awaken') showAwaken(app, p);
       else if (e.kind === 'appraise:done') showAppraise(app, p);
       else if (e.kind === 'promote:ok' || e.kind === 'promote:fail') { toast(p.text, e.kind === 'promote:fail'); }
-      else if (e.kind === 'hero:death') toast(p.name + ' 돌아오지 못했다.', true);
+      else if (e.kind === 'hero:death') toast(p.name + ' 돌아오지 못했습니다.', true);
       else if (e.kind === 'trait') toast(p.text || (p.name + ' — 「' + p.traitName + '」 각성'));
       else if (e.kind === 'map:start') { go('map'); }
       else if (e.kind === 'map:encounter') { openClash(app, p.patrol); }
@@ -121,7 +121,7 @@ export function createApp(G, opts) {
 }
 
 export function showAwaken(app, p) {
-  showCine('빛바랜 흑철 검집', '검집 안쪽에서 작은 십자가 빛났다.\n' + p.name + '의 눈동자에 같은 모양이 떠올랐다.\n\n숨겨진 재능이 개화했다 — 「' + p.title + '」\n성장의 그릇이 이변(EX)으로 열렸다.', '✝', function () {
+  showCine('빛바랜 흑철 검집', '검집 안쪽에서 작은 십자가 빛났습니다.\n' + p.name + '의 눈동자에 같은 모양이 떠올랐습니다.\n\n숨겨진 재능이 개화했습니다 — 「' + p.title + '」\n성장의 그릇이 이변(EX)으로 열렸습니다.', '✝', function () {
     app.G.lastSeenAt = app.G.lastSeenAt;
     app.refresh();
     openHero(app, p.heroId);
@@ -131,11 +131,11 @@ export function showAwaken(app, p) {
 export function showAppraise(app, p) {
   openSheet({
     title: '적성 감정 — ' + p.name,
-    sub: '재능은 감정 전까지 ?. 숫자가 먼저 말하고, 감정이 이름을 붙인다.',
+    sub: '재능은 감정 전까지 ?입니다. 숫자가 먼저 말하고, 감정이 이름을 붙여 줍니다.',
     body: '<div class="card gold"><div class="row between"><span>재능</span><b style="font-size:20px;color:#FFD76E">' + p.grade + '</b></div>' +
-      '<div class="small muted" style="margin-top:4px">' + (p.fake ? '평범 이하. 더 볼 것은 없다.' : (TALENT[p.grade] ? TALENT[p.grade].name + ' — 레벨당 성장 ×' + TALENT[p.grade].coef : '')) + '</div>' +
+      '<div class="small muted" style="margin-top:4px">' + (p.fake ? '평범 이하. 더 살펴볼 것은 없습니다.' : (TALENT[p.grade] ? TALENT[p.grade].name + ' — 레벨당 성장 ×' + TALENT[p.grade].coef : '')) + '</div>' +
       '<div class="small" style="margin-top:6px">' + esc(p.text) + '</div>' +
-      (p.latent ? '<div class="small gold" style="margin-top:4px">잠재 적성: ' + p.latent + ' — 훈련으로 열린다.</div>' : '') +
+      (p.latent ? '<div class="small gold" style="margin-top:4px">잠재 적성: ' + p.latent + ' — 훈련으로 열립니다.</div>' : '') +
       '</div>',
     foot: '<button class="btn primary wide" data-x="1">닫기</button>',
     onMount: function (ov) { ov.querySelector('[data-x]').onclick = function () { closeSheet(); app.refresh(); }; }
@@ -159,18 +159,18 @@ function settleAndShow(app, result) {
 function showMapResult(app, p) {
   const map = app.G.map;
   const win = p.win;
-  const title = win ? '층을 열었다' : '후퇴';
+  const title = win ? '층을 열었습니다' : '후퇴';
   const body = '<div class="card ' + (win ? 'gold' : '') + '">' +
     '<h2 style="margin-bottom:4px">' + (map ? map.floor + '층 「' + esc(map.name) + '」' : '') + '</h2>' +
-    '<div class="small">' + (win ? '부대가 돌아왔다. ' : '부대가 물러났다. ') + '</div>' +
+    '<div class="small">' + (win ? '부대가 돌아왔습니다. ' : '부대가 물러났습니다. ') + '</div>' +
     '<h3>전리품</h3><div class="kv"><span>금</span><b>+' + fmt(p.gold) + '</b></div>' +
     (p.frag ? '<div class="kv"><span>뫼비우스 파편</span><b>+' + p.frag + '</b></div>' : '') +
     (p.extra ? '<div class="small gold" style="margin-top:5px">' + esc(p.extra) + '</div>' : '') +
     '</div>' +
     (map ? '<div class="help" style="margin-top:6px">' + (map.deathLog && map.deathLog.length ? '떠난 자: ' + map.deathLog.map(function (d) { return d.name; }).join(', ') : '') + '</div>' : '');
   openSheet({
-    title: title, sub: win ? '다음 층이 열렸다' : '사망 없이 돌아왔다',
-    body: body,
+    title: title, sub: win ? '다음 층이 열렸습니다' : '사망 없이 돌아왔습니다',
+    body: body, locked: true,
     foot: '<button class="btn ghost" data-x="a">일지</button><button class="btn primary grow" data-x="b">성역으로</button>',
     onMount: function (ov) {
       ov.querySelector('[data-x="a"]').onclick = function () { closeSheet(); app.go('journal'); };
@@ -184,7 +184,7 @@ export function showOffline(app, rep) {
   const lines = (rep.lines || []).slice(0, 8).map(function (l) { return '<div class="journal-entry">' + esc(l.text) + '</div>'; }).join('');
   openSheet({
     title: '부재중 정산', sub: rep.hours + '시간 · 사건 ' + rep.events + '건',
-    body: (lines || '<div class="empty-note">조용했다. 성역은 아무 일 없이 하루를 보냈다.</div>'),
+    body: (lines || '<div class="empty-note">조용했습니다. 성역은 아무 일 없이 하루를 보냈습니다.</div>'),
     foot: '<button class="btn primary wide" data-x="1">확인</button>',
     onMount: function (ov) { ov.querySelector('[data-x]').onclick = function () { closeSheet(); }; }
   });
@@ -194,12 +194,12 @@ export function openSettings(app) {
   const G = app.G;
   const dev = (typeof location !== 'undefined') && /[?&]dev=1/.test(location.search);
   openSheet({
-    title: '설정', sub: 'v4.0.0 · ' + G.dataVersion,
+    title: '설정', sub: 'v4.1.0 · ' + G.dataVersion,
     body: '<div class="kv"><span>성역</span><b>' + esc(G.sanctum.name) + ' Lv' + G.sanctum.lv + '</b></div>' +
       '<div class="kv"><span>규율</span><b>' + G.sanctum.regime + '</b></div>' +
       '<div class="kv"><span>상영 기조</span><b>' + G.sanctum.screening + '</b></div>' +
       '<div class="kv"><span>영웅</span><b>' + G.order.length + '명 · 사망 ' + G.stats.deaths + '</b></div>' +
-      '<h3>안내</h3><div class="help">가로 16:9 기준. 세로로 열어도 조작할 수 있지만 가로를 권장한다.<br>재생석은 가방에서 영웅에게 직접 보여준다. 소환 재화는 희소하다 — 한 번이 사건이다.</div>' +
+      '<h3>안내</h3><div class="help">가로 화면 기준입니다. 세로로 열어도 조작할 수 있지만 가로가 편합니다.<br>재생석은 가방에서 영웅에게 직접 보여줍니다. 소환 재화는 귀해서 한 번 한 번이 큰 사건입니다.</div>' +
       (dev ? '<h3>개발 도구</h3><div class="row" style="flex-wrap:wrap">' +
         '<button class="btn sm" data-dev="h10">+10시간</button><button class="btn sm" data-dev="gold">금 +5000</button>' +
         '<button class="btn sm" data-dev="frag">파편 +900</button><button class="btn sm" data-dev="lvl">부대 Lv+3</button>' +
@@ -212,7 +212,7 @@ export function openSettings(app) {
     onMount: function (ov) {
       ov.querySelector('[data-x="1"]').onclick = function () { closeSheet(); };
       ov.querySelector('[data-x="reset"]').onclick = function () {
-        if (confirm('정말 처음부터 시작할까? 저장이 지워진다.')) { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
+        if (confirm('정말 처음부터 시작할까요? 저장이 지워집니다.')) { try { localStorage.removeItem('merteia.v3.save'); } catch (e) { } location.href = location.pathname + '?reset=1'; }
       };
       ov.querySelectorAll('[data-dev]').forEach(function (b) {
         b.onclick = function () { devDo(app, b.getAttribute('data-dev')); };

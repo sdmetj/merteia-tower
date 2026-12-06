@@ -21,7 +21,7 @@ export function renderBag(app, root) {
 export function openBag(app, sel) {
   if (sel) app.bagTab = sel;
   openSheet({
-    title: '가방', sub: '아이템을 골라 영웅에게 직접 건넨다',
+    title: '가방', sub: '아이템을 골라 영웅에게 직접 건네세요',
     body: bagHtml(app, true),
     onMount: function (ov) { bindBag(app, ov, true); }
   });
@@ -44,18 +44,18 @@ function bagHtml(app, compact) {
       const k = VISION.kinds[s.kind] || VISION.kinds.guide;
       return '<button class="vcard' + (app.bagStone === s.id ? ' sel' : '') + '" data-bs="' + s.id + '"><div class="k">' + k.name + ' · ' + s.floor + '층</div>' +
         '<div class="t">' + esc(s.title) + '</div><div class="g">' + (s.tags || []).slice(0, 2).map(function (t) { return '#' + t; }).join(' ') + '</div></button>';
-    }).join('') + '</div>' : '<div class="empty-note">재생석이 없다. 광산을 캐거나 층을 클리어하자.</div>';
+    }).join('') + '</div>' : '<div class="empty-note">재생석이 없습니다. 광산을 캐거나 층을 클리어해 보세요.</div>';
   } else {
     content = byTab.length ? '<div class="itemgrid">' + byTab.map(function (id) {
       const it = ITEMS[id];
       return '<button class="item' + (app.bagItem === id ? ' sel' : '') + '" data-bi="' + id + '">' +
         '<div class="row between"><span class="ic"><img src="' + it.icon + '" alt=""></span><span class="q">×' + (G.items[id] || 0) + '</span></div>' +
         '<div class="nm">' + esc(it.name) + '</div><div class="d">' + esc(it.use || it.desc) + '</div></button>';
-    }).join('') + '</div>' : '<div class="empty-note">이 칸은 비어 있다.</div>';
+    }).join('') + '</div>' : '<div class="empty-note">이 칸은 비어 있습니다.</div>';
   }
   const selItem = app.bagItem && ITEMS[app.bagItem];
   const selStone = G.stones.filter(function (s) { return s.id === app.bagStone; })[0];
-  let detail = '<div class="empty-note">아이템을 고르면 영웅에게 건네는 버튼이 나타난다.</div>';
+  let detail = '<div class="empty-note">아이템을 고르면 영웅에게 건네는 버튼이 나타납니다.</div>';
   if (tab === 'stone' && selStone) {
     const k = VISION.kinds[selStone.kind] || VISION.kinds.guide;
     detail = '<div class="card gold"><b>' + esc(selStone.title) + '</b><div class="tiny muted">' + k.name + ' · ' + selStone.floor + '층 · 통찰 +' + (selStone.insightBase || 1) + ' · 공포 +' + (selStone.fearBase || k.fear) + '</div>' +
@@ -66,7 +66,7 @@ function bagHtml(app, compact) {
       '<div class="tiny gold" style="margin-top:4px">' + esc(selItem.use || '') + '</div>' +
       '<button class="btn primary wide" style="margin-top:6px" data-target-item="' + selItem.id + '">' + targetVerb(selItem) + '</button></div>';
   }
-  return (compact ? '' : '<div class="row between"><div><h1 style="font-size:15px">가방</h1><div class="tiny muted">재생석·물약·승급석·장비를 꺼내 영웅에게 직접 건넨다.</div></div>' +
+  return (compact ? '' : '<div class="row between"><div><h1 style="font-size:15px">가방</h1><div class="tiny muted">재생석·물약·승급석·장비를 꺼내 영웅에게 직접 건넵니다.</div></div>' +
       '<span class="pill">◈ ' + fmt(G.wallet.gold) + '</span></div>') +
     '<div class="row" style="margin:6px 0;flex-wrap:wrap">' + TABS.map(function (t) {
       let n = 0;
@@ -120,7 +120,7 @@ function openItemTarget(app, itemId) {
   const it = ITEMS[itemId];
   if (!it) return;
   const list = G.order.map(function (id) { return G.heroes[id]; }).filter(function (h) { return h && h.status !== 'dead'; });
-  const body = '<div class="help">' + (it.kind === 'stone' ? '승급 의식은 레벨 상한에 도달한 영웅에게만 열린다.' : '대상 영웅을 고르라.') + '</div>' +
+  const body = '<div class="help">' + (it.kind === 'stone' ? '승급 의식은 레벨 상한에 도달한 영웅에게만 열립니다.' : '대상 영웅을 골라 주세요.') + '</div>' +
     '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:6px">' +
     list.map(function (h) {
       const st = heroStats(G, h, {});

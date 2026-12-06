@@ -15,10 +15,10 @@ export function renderHeroes(app, root) {
   list.sort(function (a, b) { return (b.starNow - a.starNow) || (b.level - a.level); });
   screen.innerHTML =
     '<div class="row between" style="margin-bottom:6px"><div><h1 style="font-size:15px">영웅</h1>' +
-      '<div class="tiny muted">' + list.length + '명 · 태생은 출발선, 재능은 감정으로 읽는다 · 재능 ?는 미감정</div></div>' +
+      '<div class="tiny muted">' + list.length + '명 · 태생은 출발선, 재능은 감정으로 확인합니다. ?는 아직 감정 전.</div></div>' +
       '<button class="btn sm" data-a="go:party">편성</button></div>' +
     '<div class="grid h">' + list.map(hcard).join('') + '</div>' +
-    '<div class="help" style="margin-top:8px">재능은 감정 전까지 ?로 남는다. ★1이 S 재능이면 ★5를 끝까지 추월한다.</div>';
+    '<div class="help" style="margin-top:8px">재능은 감정 전까지 ?로 남습니다. ★1이라도 S 재능이면 ★5를 끝까지 앞설 수 있습니다.</div>';
   root.appendChild(screen);
   screen.querySelectorAll('[data-hero]').forEach(function (b) {
     b.onclick = function () { openHero(app, b.getAttribute('data-hero')); };
@@ -54,7 +54,7 @@ export function renderParty(app, root) {
   const screen = document.createElement('div');
   screen.className = 'screen';
   screen.innerHTML = '<div class="paged" style="display:flex;flex-direction:column;gap:6px">' +
-    '<div class="row between"><div><h1 style="font-size:15px">편성</h1><div class="tiny muted">전열 3 · 후열 3. 슬롯을 누른 뒤 영웅을 고른다.</div></div>' +
+    '<div class="row between"><div><h1 style="font-size:15px">편성</h1><div class="tiny muted">슬롯을 누른 다음 영웅을 고르면 됩니다. (전열 3 · 후열 3)</div></div>' +
       '<div class="row"><span class="pill">부대장 ' + esc(leaderName(G)) + '</span><span class="pill">' + p.slots.length + '/6</span><button class="btn sm primary" data-go="tower">출격</button></div></div>' +
     '<div class="party-wrap">' +
       '<div class="party-board"><div class="party-rows">' +
@@ -76,7 +76,7 @@ export function renderParty(app, root) {
       if (raw === 'new') {
         app.partySel = 'new';
         app.partyRowPick = rowOf;
-        toast(rowOf === 'front' ? '전열에 넣을 영웅을 고르라.' : '후열에 넣을 영웅을 고르라.');
+        toast(rowOf === 'front' ? '전열에 넣을 영웅을 골라 주세요.' : '후열에 넣을 영웅을 골라 주세요.');
         return;
       }
       const k = Number(raw);
@@ -101,9 +101,9 @@ export function renderParty(app, root) {
       const id = b.getAttribute('data-pick');
       let slots = p.slots.slice();
       const exists = slots.findIndex(function (s) { return s.hero === id; });
-      if (exists >= 0) { toast('이미 부대에 있다.'); return; }
+      if (exists >= 0) { toast('이미 부대에 있습니다.'); return; }
       if (app.partySel === 'new') {
-        if (slots.length >= 6) { toast('부대가 가득 찼다.'); return; }
+        if (slots.length >= 6) { toast('부대가 가득 찼습니다.'); return; }
         slots.push({ hero: id, row: app.partyRowPick || 'front' });
       } else if (app.partySel != null) {
         slots[app.partySel] = { hero: id, row: slots[app.partySel].row || app.partyRowPick || 'front' };
@@ -111,7 +111,7 @@ export function renderParty(app, root) {
         const h = G.heroes[id];
         const job = JOBS[h.job.id];
         slots.push({ hero: id, row: job.row });
-      } else { toast('부대가 가득 찼다. 슬롯을 먼저 고르라.'); return; }
+      } else { toast('부대가 가득 찼습니다. 슬롯을 먼저 골라 주세요.'); return; }
       app.partySel = null;
       app.act({ type: 'SET_PARTY', slots: slots });
     };
@@ -184,9 +184,9 @@ export function openHero(app, id) {
     '<h3>스킬</h3><div class="help">' + (st.skills.length ? st.skills.map(function (sid) { const sk = SKILLS[sid]; return sk ? '<span class="tag g">' + esc(sk.name) + '</span> ' + esc(sk.desc) : ''; }).join('<br>') : '없음') + '</div>' +
     '<div class="tiny muted" style="margin-top:2px">장비: ' + (h.gear && h.gear.weapon && ITEMS[h.gear.weapon] ? esc(ITEMS[h.gear.weapon].name) : '없음') + '</div>' +
     '<h3>보직 · 전직</h3><div class="jobrow">' + jobHtml + '</div>' +
-    '<div class="help" style="margin-top:3px">전직은 무료지만 3전투 동안 숙련 −20%. 비적성 보직은 성능 60%. 전투 중에는 바꿀 수 없다.</div>' +
-    '<h3>기억</h3>' + (mem || '<div class="empty-note">아직 남은 기억이 없다.</div>') +
-    '<h3>재생석을 보여주기</h3><div class="help">가방에서 재생석을 골라 이 영웅에게 직접 보여줄 수 있다. 같은 기록도 적성에 따라 교재가 되거나 재난이 된다.</div>';
+    '<div class="help" style="margin-top:3px">전직은 무료지만 3전투 동안 숙련도가 20% 떨어집니다. 적성에 맞지 않는 보직은 성능 60%. 전투 중에는 바꿀 수 없습니다.</div>' +
+    '<h3>기억</h3>' + (mem || '<div class="empty-note">아직 남은 기억이 없습니다.</div>') +
+    '<h3>재생석을 보여주기</h3><div class="help">가방에서 재생석을 골라 이 영웅에게 직접 보여줄 수 있습니다. 같은 기록도 누구에게 보여주느냐에 따라 약이 되기도, 독이 되기도 합니다.</div>';
   openSheet({
     title: h.name, sub: stars(h.starNow) + ' · Lv ' + h.level + ' · ' + (h.status === 'dead' ? '사망' : st.jobName),
     body: body,

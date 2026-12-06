@@ -1,4 +1,4 @@
-// 재생석(영상석) — 자동 기록 → 기조에 따른 자동 상영 → 학습·공포·투지·오염.
+// 재생석 — 자동 기록 → 기조에 따른 자동 상영 → 학습·공포·투지·오염.
 import { VISION, SCREENING, TEREHEN } from '../data/balance.js';
 import { JOBS } from '../data/jobs.js';
 import { log, makeStone } from './state.js';
@@ -8,7 +8,7 @@ import { iGa, josaSuffix } from './josa.js';
 export function recordVision(G, info) {
   if (!info || (!info.deaths || !info.deaths.length) && !info.firstClear) {
     // 사망도 첫 클리어도 아니면 기록은 남기되 보관하지 않는다 (일지 1줄만)
-    if (info && info.win) log(G, G.lastSeenAt, '기록의 방', info.floor + '층의 교전 기록이 스쳐 갔다. 보관할 만한 것은 없었다.');
+    if (info && info.win) log(G, G.lastSeenAt, '기록의 방', info.floor + '층의 교전 기록이 스쳐 갔습니다. 보관할 만한 것은 없었습니다.');
     return null;
   }
   const kind = (info.deaths && info.deaths.length) ? 'relic' : 'guide';
@@ -27,9 +27,9 @@ export function recordVision(G, info) {
   if (G.stones.length > VISION.cap) {
     // 오래된 것부터 밀어낸다. 밀려난 석은 1줄 요약만 연대기에 남는다.
     const old = G.stones.shift();
-    log(G, G.lastSeenAt, '기록의 방', '보관 12칸이 찼다. 「' + old.title + '」을(를) 폐기했다. 한 줄만 남는다.');
+    log(G, G.lastSeenAt, '기록의 방', '보관 12칸이 찼습니다. 「' + old.title + '」을(를) 폐기했습니다. 한 줄만 남습니다.');
   }
-  log(G, G.lastSeenAt, '기록의 방', '재생석 1개가 기록되었다: ' + stone.title + '.');
+  log(G, G.lastSeenAt, '기록의 방', '재생석 1개를 기록했습니다: ' + stone.title + '.');
   return stone;
 }
 
@@ -90,7 +90,7 @@ function applyEffect(G, h, stone, fit, mult, lines) {
     if (h.contamination >= 100) { h.status = 'tainted'; h.contamination = 100; }
   }
   if (stone.kind === 'relic' && stone.deaths && stone.deaths.length) {
-    h.mind.push({ kind: 'death_party', text: iGa(stone.deaths[0].name) + ' 쓰러지는 것을 봤다.', at: G.lastSeenAt, salience: 80, floor: stone.floor });
+    h.mind.push({ kind: 'death_party', text: iGa(stone.deaths[0].name) + ' 쓰러지는 것을 봤습니다.', at: G.lastSeenAt, salience: 80, floor: stone.floor });
     if (h.mind.length > 12) h.mind.shift();
   }
   if (lines) lines.push(h.name + ' — 통찰 ' + Math.max(1, lvl) + ', 공포 ' + fear + (base.care ? ', 신뢰 ' + base.care : ''));
@@ -99,17 +99,17 @@ function applyEffect(G, h, stone, fit, mult, lines) {
 export function manualScreen(G, stoneId, heroId) {
   const stone = G.stones.filter(function (s) { return s.id === stoneId; })[0];
   const h = G.heroes[heroId];
-  if (!stone) return { ok: false, text: '재생석이 없다.' };
-  if (!h) return { ok: false, text: '영웅이 없다.' };
-  if (h.status === 'tainted') return { ok: false, text: h.name + '은(는) 오염되어 영상을 볼 수 없다.' };
+  if (!stone) return { ok: false, text: '재생석이 없습니다.' };
+  if (!h) return { ok: false, text: '영웅이 없습니다.' };
+  if (h.status === 'tainted') return { ok: false, text: h.name + '은(는) 오염되어 기록을 볼 수 없습니다.' };
   const fit = aptFit(h, stone);
   const lines = [];
   applyEffect(G, h, stone, fit, 1, lines);
   stone.watched.push(h.id);
   G.stones = G.stones.filter(function (s) { return s.id !== stoneId; });
   G.lastSeenAt = G.lastSeenAt;
-  log(G, G.lastSeenAt, '기록의 방', iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 직접 봤다. ' + lines.join(' '));
-  return { ok: true, text: iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 봤다. ' + (lines[0] || ''), hero: h };
+  log(G, G.lastSeenAt, '기록의 방', iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 직접 봤습니다. ' + lines.join(' '));
+  return { ok: true, text: iGa(h.name) + ' 「' + stone.title + '」' + josaSuffix(stone.title, 'eul') + ' 봤습니다. ' + (lines[0] || ''), hero: h };
 }
 
 export function autoScreen(G, stone) {
@@ -117,7 +117,7 @@ export function autoScreen(G, stone) {
   const cfg = SCREENING[policy] || SCREENING.selective;
   const res = screenPolicy(G, stone, policy);
   if (!res.audience.length) return res;
-  // 대상이 된 자는 '내 기록이 교재가 됐다' 기억, 빠진 자는 불만
+  // 대상이 된 자는 '내 기록이 약이 됐다' 기억, 빠진 자는 불만
   for (let i = 0; i < res.audience.length; i++) {
     const h = G.heroes[res.audience[i]];
     if (!h) continue;
@@ -130,7 +130,7 @@ export function autoScreen(G, stone) {
     }
   }
   G.sanctum.fear = Math.max(0, Math.min(100, G.sanctum.fear + Math.round(cfg.fear * 0.4)));
-  log(G, G.lastSeenAt, '기록의 방', '「' + stone.title + '」가 ' + cfg.name + '으로 재생됐다. ' + res.audience.length + '명이 봤다.');
+  log(G, G.lastSeenAt, '기록의 방', '「' + stone.title + '」가 ' + cfg.name + '으로 재생되었습니다. ' + res.audience.length + '명이 봤습니다.');
   return res;
 }
 

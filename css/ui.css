@@ -352,12 +352,13 @@ h3 { font-size: 10px; margin: 8px 0 4px; color: var(--gold); font-weight: 800; l
 .clash .init span.e { background: #E4574C; color: #FFF; }
 
 /* 맵 화면 */
-.mapui { position: absolute; inset: 0; }
+.mapui { position: absolute; inset: 0; pointer-events: none; }
+.mapui .mbot, .mapui .mtop { pointer-events: auto; }
 .mapui .mtop { position: absolute; left: 0; right: 0; top: 0; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 calc(var(--safe-r) + 10px) 0 calc(var(--safe-l) + 10px); font-size: 10px; background: linear-gradient(180deg, rgba(5,8,13,0.9), transparent); }
 .mapui .mbot { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 calc(var(--safe-r) + 8px) var(--safe-b) calc(var(--safe-l) + 8px); background: linear-gradient(0deg, rgba(5,8,13,0.95), transparent); }
 .mapui .timer { font-variant-numeric: tabular-nums; color: var(--gold-hi); }
-.mapui .obj { color: var(--text); }
-.mapui .evt { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); font-size: 10px; color: var(--gold-hi); background: rgba(5,8,13,0.8); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--gold-line); white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
+.mapui .obj { color: var(--text); padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(217,188,130,0.28); }
+.mapui .evt { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); font-size: 10px; color: var(--gold-hi); background: rgba(5,8,13,0.8); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--gold-line); white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; }
 .mapui .legend { position: absolute; right: calc(var(--safe-r) + 10px); bottom: 46px; font-size: 8.5px; color: var(--text3); text-align: right; line-height: 1.5; }
 
 /* 기록/가방 */
