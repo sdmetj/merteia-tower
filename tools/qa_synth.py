@@ -4,10 +4,14 @@ import os, subprocess, sys, time, json
 from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace/merteia-tower'; PORT = 8791
-OUT = '/workspace/qa/v42'; os.makedirs(OUT, exist_ok=True)
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'],
-                       cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(1.2)
+OUT = os.environ.get('QA_OUT', '/workspace/qa/v42'); os.makedirs(OUT, exist_ok=True)
+BASE = os.environ.get('QA_BASE', '')
+srv = None
+if not BASE:
+    srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'],
+                           cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.2)
+    BASE = 'http://127.0.0.1:%d' % PORT
 errors, bad, shots, fails = [], [], [], []
 
 
@@ -35,7 +39,7 @@ try:
         pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
         pg.on('response', lambda r: bad.append(str(r.status) + ' ' + r.url) if r.status >= 400 else None)
 
-        pg.goto('http://127.0.0.1:%d/?reset=1' % PORT, wait_until='networkidle'); pg.wait_for_timeout(1200)
+        pg.goto(BASE + '/?reset=1', wait_until='networkidle'); pg.wait_for_timeout(1600)
         check('data-build v4.2.0', pg.get_attribute('#app', 'data-build') == 'v4.2.0', pg.get_attribute('#app', 'data-build'))
         pg.click('.choice .pick'); pg.wait_for_timeout(500)
         pg.click('[data-x="go"]'); pg.wait_for_timeout(1200)
@@ -132,7 +136,7 @@ try:
 
         b.close()
 finally:
-    srv.terminate()
+    if srv: srv.terminate()
 
 print('\nCONSOLE_ERRORS', len(errors))
 for e in errors[:10]:
